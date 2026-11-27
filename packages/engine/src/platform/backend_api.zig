@@ -11,10 +11,18 @@ pub const Sink = struct {
         context: ?*anyopaque,
         observed: model.ObservedEvent,
     ) void,
+
+    /// Optional final hook. Implementations must tolerate repeated calls.
+    on_flush: ?*const fn (context: ?*anyopaque) void = null,
 };
 
+/// Calls a sink's optional flush hook.
+pub fn flush(sink: Sink) void {
+    if (sink.on_flush) |on_flush| on_flush(sink.context);
+}
+
 pub const BackendInitOptions = struct {
-	allocator: std.mem.Allocator,
+    allocator: std.mem.Allocator,
     /// used for reading clocks
     io: std.Io,
     /// optional shutdown wiring

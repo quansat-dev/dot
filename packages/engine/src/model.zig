@@ -41,6 +41,17 @@ pub const Event = union(enum) {
     },
 };
 
+/// Reports whether an event is keyboard data for tracking purposes.
+///
+/// Every press counts, including X11 auto-repeat presses. Releases, buttons,
+/// and motion only refresh activity time and are not aggregated.
+pub fn isKeyPress(event: Event) bool {
+    return switch (event) {
+        .key => |k| k.action == .press,
+        else => false,
+    };
+}
+
 pub const AppInfo = struct {
     /// Human-readable label for logging/UI.
     /// Empty means unknown.
@@ -78,4 +89,29 @@ pub fn displayId(app: ?*const AppInfo) []const u8 {
         if (a.id.len > 0) return a.id.slice();
     }
     return "<unknown>";
+}
+
+test "isKeyPress classifies only key press events as keyboard data" {
+    try std.testing.expect(isKeyPress(.{ .key = .{
+        .action = .press,
+        .code = 30,
+        .state = 0,
+        .time = 0,
+    } }));
+
+    try std.testing.expect(!isKeyPress(.{ .key = .{
+        .action = .release,
+        .code = 30,
+        .state = 0,
+        .time = 0,
+    } }));
+
+    try std.testing.expect(!isKeyPress(.{ .button = .{
+        .action = .press,
+        .button = 1,
+        .x = 0,
+        .y = 0,
+    } }));
+
+    try std.testing.expect(!isKeyPress(.{ .motion = .{ .x = 0, .y = 0 } }));
 }
