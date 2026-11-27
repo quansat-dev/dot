@@ -1,3 +1,8 @@
+const std = @import("std");
+const time = @import("time");
+
+pub const Timestamp = time.Timestamp;
+
 pub const Name = struct {
     pub const capacity = 128;
 
@@ -50,6 +55,15 @@ pub const AppInfo = struct {
     ///
     /// Empty means unknown. Best-effort, not guaranteed globally unique.
     id: Name = .{},
+};
+
+/// One platform-neutral input observation delivered to the engine.
+///
+/// `app` is an owned copy, so sinks may retain it beyond the callback.
+pub const ObservedEvent = struct {
+    event: Event,
+    app: ?AppInfo,
+    at: Timestamp,
 };
 
 pub fn displayName(app: ?*const AppInfo) []const u8 {

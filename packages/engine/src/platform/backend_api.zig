@@ -1,16 +1,24 @@
+const std = @import("std");
 const model = @import("model");
 
 /// How a backend reports input events back to the platform-agnostic caller.
 ///
-/// The `app` pointer is only valid for the duration of `on_event`. Sinks must
-/// copy any slices they want to retain.
+/// `ObservedEvent.app` is an owned copy, so sinks may retain it for as long as
+/// they need. The event and timestamps are values as well.
 pub const Sink = struct {
     context: ?*anyopaque = null,
     on_event: *const fn (
         context: ?*anyopaque,
-        event: model.Event,
-        app: ?*const model.AppInfo,
+        observed: model.ObservedEvent,
     ) void,
+};
+
+pub const BackendInitOptions = struct {
+	allocator: std.mem.Allocator,
+    /// used for reading clocks
+    io: std.Io,
+    /// optional shutdown wiring
+    shutdown_fd: ?std.posix.fd_t = null,
 };
 
 // Backend contract, satisfied by platform/x11.zig and future backends:
@@ -18,8 +26,7 @@ pub const Sink = struct {
 //   pub const Backend = struct { ... };
 //   pub fn init(allocator: std.mem.Allocator) !Backend;
 //   pub fn deinit(self: *Backend) void;
-//   pub fn listen(self: *Backend, sink: Sink) !void;
-//   pub fn activeApp(self: *Backend) ?model.AppInfo;
+//   pub fn listen(self: *Backend, sink: Sink, options: Options) !void;
 //
 // `build.zig` selects exactly one backend module at compile time and exposes it
 // to main.zig as `backend`. There is no runtime vtable and no type erasure at

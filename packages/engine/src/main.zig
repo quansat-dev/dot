@@ -1,18 +1,21 @@
 const std = @import("std");
 const model = @import("model");
-const api = @import("platform_api");
+const api = @import("backend_api");
 const backend = @import("backend");
+const shutdown_mod = @import("shutdown");
 
 const Printer = struct {
     pub fn onEvent(
         _: ?*anyopaque,
-        event: model.Event,
-        app: ?*const model.AppInfo,
+        observed: model.ObservedEvent,
     ) void {
-        const app_name = model.displayName(app);
-        const app_id = model.displayId(app);
+        var app = observed.app;
+        const app_ptr: ?*const model.AppInfo = if (app) |*a| a else null;
 
-        switch (event) {
+        const app_name = model.displayName(app_ptr);
+        const app_id = model.displayId(app_ptr);
+
+        switch (observed.event) {
             .key => |e| std.debug.print(
                 "key {s} code={d} state={d} time={d} app={s} id={s}\n",
                 .{
@@ -49,9 +52,25 @@ fn fatal(err: anyerror) noreturn {
 }
 
 pub fn main() void {
-    var b = backend.init(std.heap.page_allocator) catch |err| fatal(err);
+    const allocator = std.heap.page_allocator;
+
+    var io_impl = std.Io.Threaded.init(allocator, .{});
+    defer io_impl.deinit();
+    const io = io_impl.io();
+
+    var shutdown = shutdown_mod.Shutdown.init() catch |err| fatal(err);
+    defer shutdown.deinit();
+
+    var b = backend.init(.{
+        .allocator = allocator,
+        .io = io,
+        .shutdown_fd = shutdown.fd(),
+    }) catch |err| fatal(err);
     defer b.deinit();
 
     const sink: api.Sink = .{ .on_event = Printer.onEvent };
+
+    std.debug.print("dot engine: listening for keyboard + mouse events...\n", .{});
+
     b.listen(sink) catch |err| fatal(err);
 }
