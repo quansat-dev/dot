@@ -25,6 +25,11 @@
     cwd = "${config.git.root}/packages/engine";
   };
 
+  tasks."engine:test" = {
+    exec = "zig build test";
+    cwd = "${config.git.root}/packages/engine";
+  };
+
   tasks."workspace:init" = {
     exec = ''
       lefthook install
