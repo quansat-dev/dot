@@ -7,16 +7,16 @@ const atoms_mod = @import("atoms.zig");
 const constants = @import("constants.zig");
 const property = @import("property.zig");
 
-pub const Tracker = struct {
+pub const AppLookup = struct {
     cache: std.AutoHashMap(u64, ?model.AppInfo),
 
     /// Creates an empty app-info cache.
-    pub fn init(allocator: std.mem.Allocator) Tracker {
+    pub fn init(allocator: std.mem.Allocator) AppLookup {
         return .{ .cache = std.AutoHashMap(u64, ?model.AppInfo).init(allocator) };
     }
 
     /// Releases the app-info cache.
-    pub fn deinit(self: *Tracker) void {
+    pub fn deinit(self: *AppLookup) void {
         self.cache.deinit();
     }
 
@@ -24,11 +24,11 @@ pub const Tracker = struct {
     ///
     /// Results are cached by X11 window id, including negative lookups.
     pub fn active(
-        self: *Tracker,
+        self: *AppLookup,
         display: *x11_c.Display,
         atoms: atoms_mod.Atoms,
     ) ?model.AppInfo {
-        const window = activeAppWindow(display, atoms) orelse return null;
+        const window = resolveActiveAppWindow(display, atoms) orelse return null;
         const id = windowId(window);
 
         if (self.cache.get(id)) |cached| return cached;
@@ -142,7 +142,7 @@ fn windowUnderPointer(
 ///
 /// Prefers the EWMH `_NET_ACTIVE_WINDOW` property, then falls back to core X11
 /// keyboard focus and the `PointerRoot` case.
-fn activeAppWindow(display: *x11_c.Display, atoms: atoms_mod.Atoms) ?x11_c.Window {
+fn resolveActiveAppWindow(display: *x11_c.Display, atoms: atoms_mod.Atoms) ?x11_c.Window {
     const root = x11_c.XDefaultRootWindow(display);
 
     // EWMH window managers publish their active window here. This is already

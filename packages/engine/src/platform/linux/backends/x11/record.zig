@@ -5,7 +5,7 @@ const x11_c = @import("x11_c");
 const api = @import("backend_api");
 const model = @import("model");
 const atoms_mod = @import("atoms.zig");
-const active_app = @import("active_app.zig");
+const apps = @import("apps.zig");
 const constants = @import("constants.zig");
 const event = @import("event.zig");
 
@@ -18,7 +18,7 @@ pub const State = struct {
     io: std.Io = undefined,
     control: *x11_c.Display,
     atoms: atoms_mod.Atoms,
-    apps: ?*active_app.Tracker = null,
+    apps: ?*apps.AppLookup = null,
     sink: ?api.Sink = null,
 };
 
