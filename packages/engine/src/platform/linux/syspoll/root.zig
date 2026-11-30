@@ -2,3 +2,4 @@
 //! for example polling for shutdown signal, or for a timer
 
 pub const Shutdown = @import("./shutdown.zig").Shutdown;
+pub const IdleTick = @import("./idle_tick.zig").IdleTick;

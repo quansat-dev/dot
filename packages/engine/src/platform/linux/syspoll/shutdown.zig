@@ -1,3 +1,5 @@
+//! Linux eventfd wrapper to react to shutdown signal (SIGTERM & SIGINT)
+
 const std = @import("std");
 
 /// Set while a signal handler may run. Only the handler touches this via
@@ -47,6 +49,7 @@ pub const Shutdown = struct {
 
     /// eventfd requires 8-byte read, we read it to reset the counter to zero
     pub fn drain(self: *Shutdown) void {
+        if (self.fd < 0) return;
         var buf: [8]u8 = undefined;
         _ = std.posix.read(self.fd, &buf) catch {};
     }

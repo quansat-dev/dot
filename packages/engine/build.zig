@@ -13,7 +13,6 @@ pub fn build(b: *std.Build) void {
         .target = target,
         .optimize = optimize,
     });
-    const shared_tests = b.addTest(.{ .root_module = shared_mod });
 
     // ========================================================
     // platform-specific code via a @import("platform")
@@ -24,9 +23,6 @@ pub fn build(b: *std.Build) void {
         .optimize = optimize,
         .link_libc = true, // the executable does this too, is there nay duplication in final build?
     });
-    const syspoll_tests = b.addTest(.{
-        .root_module = syspoll_mod,
-    });
 
     const backend_contract_mod = b.createModule(.{
         .root_source_file = b.path("src/platform/backend_contract.zig"),
@@ -34,7 +30,7 @@ pub fn build(b: *std.Build) void {
         .optimize = optimize,
         .imports = &.{
             .{ .name = "shared", .module = shared_mod },
-			.{ .name = "syspoll", .module = syspoll_mod },
+            .{ .name = "syspoll", .module = syspoll_mod },
         },
     });
 
@@ -104,8 +100,35 @@ pub fn build(b: *std.Build) void {
     b.installArtifact(exe);
 
     const test_step = b.step("test", "Run engine tests");
-    test_step.dependOn(&b.addRunArtifact(shared_tests).step);
-    test_step.dependOn(&b.addRunArtifact(syspoll_tests).step);
+    test_step.dependOn(&b.addRunArtifact(b.addTest(.{
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("src/platform/linux/syspoll/idle_tick.zig"),
+            .target = target,
+            .optimize = optimize,
+        }),
+    })).step);
+    test_step.dependOn(&b.addRunArtifact(b.addTest(.{
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("src/platform/linux/syspoll/shutdown.zig"),
+            .target = target,
+            .optimize = optimize,
+            .link_libc = true,
+        }),
+    })).step);
+    test_step.dependOn(&b.addRunArtifact(b.addTest(.{
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("src/shared/time.zig"),
+            .target = target,
+            .optimize = optimize,
+        }),
+    })).step);
+    test_step.dependOn(&b.addRunArtifact(b.addTest(.{
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("src/shared/root.zig"),
+            .target = target,
+            .optimize = optimize,
+        }),
+    })).step);
 
     const run = b.addRunArtifact(exe);
     b.step("run", "Run the engine").dependOn(&run.step);
