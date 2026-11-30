@@ -1,5 +1,6 @@
 const std = @import("std");
-const time = @import("time");
+
+const time = @import("./time.zig");
 
 pub const Timestamp = time.Timestamp;
 
@@ -68,13 +69,25 @@ pub const AppInfo = struct {
     id: Name = .{},
 };
 
+/// How a backend reports input events back to the platform-agnostic caller.
+///
+/// `ObservedEvent.app` is an owned copy, so sinks may retain it for as long as
+/// they need. The event and timestamps are values as well.
+pub const Sink = struct {
+    context: ?*anyopaque = null,
+    on_event: *const fn (
+        context: ?*anyopaque,
+        observed: ObservedEvent,
+    ) void,
+};
+
 /// One platform-neutral input observation delivered to the engine.
 ///
 /// `app` is an owned copy, so sinks may retain it beyond the callback.
 pub const ObservedEvent = struct {
     event: Event,
     app: ?AppInfo,
-    at: Timestamp,
+    at: time.Timestamp,
 };
 
 pub fn displayName(app: ?*const AppInfo) []const u8 {

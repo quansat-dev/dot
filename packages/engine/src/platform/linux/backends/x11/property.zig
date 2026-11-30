@@ -2,7 +2,7 @@
 
 const std = @import("std");
 const x11_c = @import("x11_c");
-const model = @import("model");
+const shared = @import("shared");
 
 pub const Property = struct {
     format: c_int,
@@ -11,8 +11,8 @@ pub const Property = struct {
 };
 
 pub const WmClass = struct {
-    instance: model.Name,
-    class: model.Name,
+    instance: shared.Name,
+    class: shared.Name,
 };
 
 /// Reads an X11 window property with `XGetWindowProperty`.
@@ -111,6 +111,6 @@ pub fn readWmClass(display: *x11_c.Display, window: x11_c.Window, atom: x11_c.At
 }
 
 /// Chooses the WM_CLASS class value, falling back to the instance value.
-pub fn preferredAppId(wm: WmClass) model.Name {
+pub fn preferredAppId(wm: WmClass) shared.Name {
     return if (wm.class.len > 0) wm.class else wm.instance;
 }

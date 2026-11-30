@@ -1,0 +1,20 @@
+const std = @import("std");
+
+pub const BackendInitOptions = struct {
+    allocator: std.mem.Allocator,
+    /// used for reading clocks
+    io: std.Io,
+    /// optional shutdown wiring
+    shutdown_fd: ?std.posix.fd_t = null,
+};
+
+// Backend contract to be satisfied by all backend implementation:
+//
+//   pub const Backend = struct { ... };
+//   pub fn init(allocator: std.mem.Allocator) !Backend;
+//   pub fn deinit(self: *Backend) void;
+//   pub fn listen(self: *Backend, sink: Sink, options: Options) !void;
+//
+// `build.zig` selects exactly one backend module at compile time and exposes it
+// to main.zig as `@import("platform").Backend`. There is no runtime vtable and no type erasure at
+// this boundary.

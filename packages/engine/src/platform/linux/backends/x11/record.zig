@@ -2,8 +2,8 @@
 
 const std = @import("std");
 const x11_c = @import("x11_c");
-const api = @import("backend_api");
-const model = @import("model");
+const shared = @import("shared");
+
 const atoms_mod = @import("atoms.zig");
 const apps = @import("apps.zig");
 const constants = @import("constants.zig");
@@ -19,7 +19,7 @@ pub const State = struct {
     control: *x11_c.Display,
     atoms: atoms_mod.Atoms,
     apps: ?*apps.AppLookup = null,
-    sink: ?api.Sink = null,
+    sink: ?shared.Sink = null,
 };
 
 /// Configures the XRecord context and blocks while polling decoded events to
@@ -105,7 +105,7 @@ fn onRecord(closure: x11_c.XPointer, raw: [*c]x11_c.XRecordInterceptData) callco
     if (raw == null) return;
 
     const ctx: *State = @ptrCast(@alignCast(closure));
-    const at = model.Timestamp.now(ctx.io);
+    const at = shared.Timestamp.now(ctx.io);
 
     const data: *x11_c.XRecordInterceptData = @ptrCast(&raw[0]);
     defer x11_c.XRecordFreeData(raw);

@@ -1,18 +1,20 @@
 //! Active application resolution and caching for X11.
 
 const std = @import("std");
+
 const x11_c = @import("x11_c");
-const model = @import("model");
+const shared = @import("shared");
+
 const atoms_mod = @import("atoms.zig");
 const constants = @import("constants.zig");
 const property = @import("property.zig");
 
 pub const AppLookup = struct {
-    cache: std.AutoHashMap(u64, ?model.AppInfo),
+    cache: std.AutoHashMap(u64, ?shared.AppInfo),
 
     /// Creates an empty app-info cache.
     pub fn init(allocator: std.mem.Allocator) AppLookup {
-        return .{ .cache = std.AutoHashMap(u64, ?model.AppInfo).init(allocator) };
+        return .{ .cache = std.AutoHashMap(u64, ?shared.AppInfo).init(allocator) };
     }
 
     /// Releases the app-info cache.
@@ -27,7 +29,7 @@ pub const AppLookup = struct {
         self: *AppLookup,
         display: *x11_c.Display,
         atoms: atoms_mod.Atoms,
-    ) ?model.AppInfo {
+    ) ?shared.AppInfo {
         const window = resolveActiveAppWindow(display, atoms) orelse return null;
         const id = windowId(window);
 
@@ -172,8 +174,8 @@ fn lookupAppInfo(
     display: *x11_c.Display,
     atoms: atoms_mod.Atoms,
     window: x11_c.Window,
-) model.AppInfo {
-    var info = model.AppInfo{};
+) shared.AppInfo {
+    var info = shared.AppInfo{};
 
     if (property.readWmClass(display, window, atoms.wm_class)) |wm| {
         const id = property.preferredAppId(wm);
