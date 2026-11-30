@@ -1,7 +1,4 @@
-//! Public X11 backend facade.
-//!
-//! This is the only file in the X11 backend module exposed to `main.zig`. All
-//! Xlib interaction lives in the sibling modules.
+//! X11 backend for the Linux OS
 
 const std = @import("std");
 const shared = @import("shared");

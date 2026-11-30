@@ -18,14 +18,14 @@ pub fn build(b: *std.Build) void {
     // ========================================================
     // platform-specific code via a @import("platform")
     // ========================================================
-    const shutdown_mod = b.createModule(.{
-        .root_source_file = b.path("src/platform/linux/shutdown.zig"),
+    const syspoll_mod = b.createModule(.{
+        .root_source_file = b.path("src/platform/linux/syspoll/root.zig"),
         .target = target,
         .optimize = optimize,
         .link_libc = true, // the executable does this too, is there nay duplication in final build?
     });
-    const shutdown_tests = b.addTest(.{
-        .root_module = shutdown_mod,
+    const syspoll_tests = b.addTest(.{
+        .root_module = syspoll_mod,
     });
 
     const backend_contract_mod = b.createModule(.{
@@ -81,7 +81,7 @@ pub fn build(b: *std.Build) void {
         .imports = &.{
             .{ .name = "backend_contract", .module = backend_contract_mod },
             .{ .name = "backend", .module = backend_mod },
-            .{ .name = "shutdown", .module = shutdown_mod },
+            .{ .name = "syspoll", .module = syspoll_mod },
         },
     });
 
@@ -103,7 +103,7 @@ pub fn build(b: *std.Build) void {
 
     const test_step = b.step("test", "Run engine tests");
     test_step.dependOn(&b.addRunArtifact(shared_tests).step);
-    test_step.dependOn(&b.addRunArtifact(shutdown_tests).step);
+    test_step.dependOn(&b.addRunArtifact(syspoll_tests).step);
 
     const run = b.addRunArtifact(exe);
     b.step("run", "Run the engine").dependOn(&run.step);

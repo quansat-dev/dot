@@ -94,7 +94,7 @@ pub fn main() void {
     defer io_impl.deinit();
     const io = io_impl.io();
 
-    var shutdown = platform.Shutdown.init() catch |err| fatal(err);
+    var shutdown = platform.syspoll.Shutdown.init() catch |err| fatal(err);
     defer shutdown.deinit();
 
     var printer: Printer = .{};
