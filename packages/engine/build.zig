@@ -39,7 +39,7 @@ pub fn build(b: *std.Build) void {
     });
 
     const backend_root = if (is_x11)
-        b.path("src/platform/linux/backends/x11/backend.zig")
+        b.path("src/platform/linux/backends/x11/root.zig")
     else
         std.debug.panic("unsupported backend: {s}", .{backend_name});
 
