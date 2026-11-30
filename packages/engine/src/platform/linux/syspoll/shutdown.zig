@@ -45,6 +45,12 @@ pub const Shutdown = struct {
         return result;
     }
 
+    /// eventfd requires 8-byte read, we read it to reset the counter to zero
+    pub fn drain(self: *Shutdown) void {
+        var buf: [8]u8 = undefined;
+        _ = std.posix.read(self.fd, &buf) catch {};
+    }
+
     pub fn deinit(self: *Shutdown) void {
         @atomicStore(std.posix.fd_t, &stop_fd, -1, .seq_cst);
 
@@ -55,8 +61,8 @@ pub const Shutdown = struct {
 };
 
 test "Shutdown creates, exposes, and closes an eventfd" {
-	var shutdown = try Shutdown.init();
-	defer shutdown.deinit();
+    var shutdown = try Shutdown.init();
+    defer shutdown.deinit();
 
-	try std.testing.expect(shutdown.fd >= 0);
+    try std.testing.expect(shutdown.fd >= 0);
 }

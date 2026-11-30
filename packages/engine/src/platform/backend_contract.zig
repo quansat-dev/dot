@@ -1,11 +1,12 @@
 const std = @import("std");
+const syspoll = @import("syspoll");
 
 pub const BackendInitOptions = struct {
     allocator: std.mem.Allocator,
     /// used for reading clocks
     io: std.Io,
     /// optional shutdown wiring
-    shutdown_fd: ?std.posix.fd_t = null,
+    shutdown: ?*syspoll.Shutdown = null,
 };
 
 // Backend contract to be satisfied by all backend implementation:

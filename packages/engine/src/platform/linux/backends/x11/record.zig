@@ -3,6 +3,7 @@
 const std = @import("std");
 const x11_c = @import("x11_c");
 const shared = @import("shared");
+const syspoll = @import("syspoll");
 
 const atoms_mod = @import("atoms.zig");
 const apps = @import("apps.zig");
@@ -30,7 +31,7 @@ pub const State = struct {
 pub fn listen(
     data: *x11_c.Display,
     state: *State,
-    shutdown_fd: ?std.posix.fd_t,
+    shutdown: ?*syspoll.Shutdown,
 ) !void {
     const control = state.control;
 
@@ -71,12 +72,12 @@ pub fn listen(
             .revents = 0,
         },
         .{
-            .fd = if (shutdown_fd) |fd| fd else -1,
+            .fd = if (shutdown) |s| s.fd else -1,
             .events = std.posix.POLL.IN,
             .revents = 0,
         },
     };
-    const count: usize = if (shutdown_fd != null) 2 else 1;
+    const count: usize = if (shutdown != null) 2 else 1;
 
     while (true) {
         fds[0].revents = 0;
@@ -90,7 +91,7 @@ pub fn listen(
         }
 
         if (count == 2 and fds[1].revents != 0) {
-            drainEventFd(fds[1].fd);
+            (shutdown orelse unreachable).drain();
             break;
         }
     }
@@ -126,11 +127,4 @@ fn onRecord(closure: x11_c.XPointer, raw: [*c]x11_c.XRecordInterceptData) callco
         .app = if (app) |*a| a.* else null,
         .at = at,
     });
-}
-
-/// eventfd requires 8-byte read
-/// we read it to reset the counter to zero
-fn drainEventFd(fd: std.posix.fd_t) void {
-    var buf: [8]u8 = undefined;
-    _ = std.posix.read(fd, &buf) catch {};
 }

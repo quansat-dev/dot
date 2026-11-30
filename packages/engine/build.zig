@@ -34,6 +34,7 @@ pub fn build(b: *std.Build) void {
         .optimize = optimize,
         .imports = &.{
             .{ .name = "shared", .module = shared_mod },
+			.{ .name = "syspoll", .module = syspoll_mod },
         },
     });
 
@@ -44,9 +45,10 @@ pub fn build(b: *std.Build) void {
     else
         std.debug.panic("unsupported backend: {s}", .{backend_name});
 
-    const backend_imports = b.allocator.alloc(std.Build.Module.Import, 3) catch unreachable;
+    const backend_imports = b.allocator.alloc(std.Build.Module.Import, 4) catch unreachable;
     backend_imports[0] = .{ .name = "shared", .module = shared_mod };
-    backend_imports[1] = .{ .name = "backend_contract", .module = backend_contract_mod };
+    backend_imports[1] = .{ .name = "syspoll", .module = syspoll_mod };
+    backend_imports[2] = .{ .name = "backend_contract", .module = backend_contract_mod };
 
     // Only give the selected backend the imports its implementation needs.
     if (is_x11) {
@@ -64,7 +66,7 @@ pub fn build(b: *std.Build) void {
             },
         });
 
-        backend_imports[2] = .{ .name = "x11_c", .module = x11_c.mod };
+        backend_imports[3] = .{ .name = "x11_c", .module = x11_c.mod };
     }
 
     const backend_mod = b.createModule(.{
