@@ -21,6 +21,26 @@ pub const Backend = struct {
     record_state: x11_record.State,
     shutdown_fd: ?std.posix.fd_t = null,
 
+    /// Opens the control and data X11 displays and interns the atoms used by the backend.
+    pub fn init(options: api.BackendInitOptions) !Backend {
+        var connection = try x11_connection.open();
+        errdefer connection.deinit();
+
+        const atoms = try x11_atoms.intern(connection.control);
+
+        return .{
+            .connection = connection,
+            .atoms = atoms,
+            .apps = x11_apps.AppLookup.init(options.allocator),
+            .record_state = .{
+                .io = options.io,
+                .control = connection.control,
+                .atoms = atoms,
+            },
+            .shutdown_fd = options.shutdown_fd,
+        };
+    }
+
     /// Closes both X11 connections and releases the app-info cache.
     ///
     /// The data display is closed first: its XRecord async handler may still
@@ -42,24 +62,3 @@ pub const Backend = struct {
         try x11_record.listen(self.connection.data, &self.record_state, self.shutdown_fd);
     }
 };
-
-/// Opens the control and data X11 displays and interns the atoms used by the
-/// backend.
-pub fn init(options: api.BackendInitOptions) !Backend {
-    var connection = try x11_connection.open();
-    errdefer connection.deinit();
-
-    const atoms = try x11_atoms.intern(connection.control);
-
-    return .{
-        .connection = connection,
-        .atoms = atoms,
-        .apps = x11_apps.AppLookup.init(options.allocator),
-        .record_state = .{
-            .io = options.io,
-            .control = connection.control,
-            .atoms = atoms,
-        },
-        .shutdown_fd = options.shutdown_fd,
-    };
-}

@@ -102,7 +102,7 @@ pub fn main() void {
     var printer: Printer = .{};
     const sink = printer.sink();
 
-    var b = backend.init(.{
+    var b = backend.Backend.init(.{
         .allocator = allocator,
         .io = io,
         .shutdown_fd = shutdown.fd(),
