@@ -57,3 +57,10 @@ pub const Shutdown = struct {
         _ = std.c.close(self.fd_value);
     }
 };
+
+test "Shutdown creates, exposes, and closes an eventfd" {
+	const shutdown = try Shutdown.init();
+	defer shutdown.deinit();
+
+	try std.testing.expect(shutdown.fd_value >= 0);
+}
