@@ -16,7 +16,7 @@ fn onSignal(_: std.posix.SIG) callconv(.c) void {
 
 /// SIGINT/SIGTERM to eventfd bridge for the capture loop's poll set.
 pub const Shutdown = struct {
-    fd_value: std.posix.fd_t,
+    fd: std.posix.fd_t,
     old_int: std.posix.Sigaction,
     old_term: std.posix.Sigaction,
 
@@ -33,7 +33,7 @@ pub const Shutdown = struct {
         act.flags = 0;
 
         var result: Shutdown = .{
-            .fd_value = event_fd,
+            .fd = event_fd,
             .old_int = undefined,
             .old_term = undefined,
         };
@@ -45,16 +45,12 @@ pub const Shutdown = struct {
         return result;
     }
 
-    pub fn fd(self: *const Shutdown) std.posix.fd_t {
-        return self.fd_value;
-    }
-
     pub fn deinit(self: *Shutdown) void {
         @atomicStore(std.posix.fd_t, &stop_fd, -1, .seq_cst);
 
         std.posix.sigaction(std.posix.SIG.INT, &self.old_int, null);
         std.posix.sigaction(std.posix.SIG.TERM, &self.old_term, null);
-        _ = std.c.close(self.fd_value);
+        _ = std.c.close(self.fd);
     }
 };
 
@@ -62,5 +58,5 @@ test "Shutdown creates, exposes, and closes an eventfd" {
 	var shutdown = try Shutdown.init();
 	defer shutdown.deinit();
 
-	try std.testing.expect(shutdown.fd_value >= 0);
+	try std.testing.expect(shutdown.fd >= 0);
 }

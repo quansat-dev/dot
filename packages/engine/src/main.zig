@@ -103,7 +103,7 @@ pub fn main() void {
     var b = platform.Backend.init(.{
         .allocator = allocator,
         .io = io,
-        .shutdown_fd = shutdown.fd(),
+        .shutdown_fd = shutdown.fd,
     }) catch |err| fatal(err);
     defer b.deinit();
 
