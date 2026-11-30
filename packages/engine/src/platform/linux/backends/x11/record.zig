@@ -106,7 +106,7 @@ fn onRecord(closure: x11_c.XPointer, raw: [*c]x11_c.XRecordInterceptData) callco
     if (raw == null) return;
 
     const ctx: *State = @ptrCast(@alignCast(closure));
-    const at = shared.Timestamp.now(ctx.io);
+    const at = shared.time.Timestamp.now(ctx.io);
 
     const data: *x11_c.XRecordInterceptData = @ptrCast(&raw[0]);
     defer x11_c.XRecordFreeData(raw);

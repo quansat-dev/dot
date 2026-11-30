@@ -1,8 +1,7 @@
 const std = @import("std");
 
-const time = @import("./time.zig");
-
-pub const Timestamp = time.Timestamp;
+pub const time = @import("./time.zig");
+pub const state = @import("./state.zig");
 
 pub const Name = struct {
     pub const capacity = 128;
