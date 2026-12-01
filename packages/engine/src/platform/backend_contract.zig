@@ -19,6 +19,9 @@ pub const Sink = struct {
         context: ?*anyopaque,
         event: shared.event.Event,
     ) void,
+    on_tick: *const fn (
+        context: ?*anyopaque,
+    ) void,
 };
 
 // Backend contract to be satisfied by all backend implementation:

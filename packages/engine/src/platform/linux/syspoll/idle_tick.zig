@@ -3,6 +3,8 @@
 const std = @import("std");
 
 pub const IdleTick = struct {
+    pub const default_interval_ns: i96 = 500_000_000; // 500 ms
+
     fd: std.posix.fd_t,
 
     pub fn init(interval_ns: i96) !IdleTick {
@@ -54,11 +56,10 @@ fn makeItimerspec(interval_ns: i96) !std.os.linux.itimerspec {
 }
 
 test "makeItimerspec converts nanoseconds for interval and initial expiry" {
-    const default_check_interval_ns: i96 = 500_000_000; // 500 ms
-    const spec = try makeItimerspec(default_check_interval_ns);
+    const spec = try makeItimerspec(IdleTick.default_interval_ns);
 
     try std.testing.expectEqual(@as(isize, 0), spec.it_value.sec);
-    try std.testing.expectEqual(@as(isize, default_check_interval_ns), spec.it_value.nsec);
+    try std.testing.expectEqual(@as(isize, IdleTick.default_interval_ns), spec.it_value.nsec);
     try std.testing.expectEqual(spec.it_value.sec, spec.it_interval.sec);
     try std.testing.expectEqual(spec.it_value.nsec, spec.it_interval.nsec);
 }
@@ -80,8 +81,7 @@ test "makeItimerspec rejects intervals greater than i96" {
 }
 
 test "IdleTick creates, exposes, and closes a timerfd" {
-    const default_check_interval_ns: i96 = 500_000_000; // 500 ms
-    var tick = try IdleTick.init(default_check_interval_ns);
+    var tick = try IdleTick.init(IdleTick.default_interval_ns);
     defer tick.deinit();
 
     try std.testing.expect(tick.fd >= 0);
