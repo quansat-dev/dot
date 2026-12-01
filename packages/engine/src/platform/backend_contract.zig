@@ -1,5 +1,6 @@
 const std = @import("std");
 const syspoll = @import("syspoll");
+const shared = @import("shared");
 
 pub const BackendInitOptions = struct {
     allocator: std.mem.Allocator,
@@ -7,6 +8,8 @@ pub const BackendInitOptions = struct {
     io: std.Io,
     /// optional shutdown wiring
     shutdown: ?*syspoll.Shutdown = null,
+	/// how to handle events
+	sink: shared.Sink,
 };
 
 // Backend contract to be satisfied by all backend implementation:

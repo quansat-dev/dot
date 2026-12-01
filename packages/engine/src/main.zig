@@ -93,16 +93,16 @@ pub fn main() void {
     defer shutdown.deinit();
 
     var printer: Printer = .{};
-    const sink = printer.sink();
 
     var b = platform.Backend.init(.{
         .allocator = allocator,
         .io = io,
         .shutdown = &shutdown,
+        .sink = printer.sink(),
     }) catch |err| fatal(err);
     defer b.deinit();
 
     std.debug.print("dot engine: listening for activities...\n", .{});
 
-    b.listen(sink) catch |err| fatal(err);
+    b.listen() catch |err| fatal(err);
 }
