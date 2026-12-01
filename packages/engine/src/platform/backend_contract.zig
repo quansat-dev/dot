@@ -8,8 +8,8 @@ pub const BackendInitOptions = struct {
     io: std.Io,
     /// optional shutdown wiring
     shutdown: ?*syspoll.Shutdown = null,
-	/// how to handle events
-	sink: shared.Sink,
+    /// how to handle events
+    sink: shared.Sink,
 };
 
 // Backend contract to be satisfied by all backend implementation:

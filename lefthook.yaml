@@ -14,10 +14,10 @@ pre-commit:
         parallel: false
         jobs:
           - name: check
-            run: zig ast-check
+            run: zig ast-check {staged_files}
             stage_fixed: true
           - name: format
-            run: zig fmt
+            run: zig fmt {staged_files}
             stage_fixed: true
 commit-msg:
   jobs:

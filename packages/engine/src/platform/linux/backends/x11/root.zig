@@ -9,7 +9,6 @@ const contract = @import("backend_contract");
 const x11_connection = @import("connection.zig");
 const x11_atoms = @import("atoms.zig");
 const x11_apps = @import("apps.zig");
-const x11_record = @import("record.zig");
 const constants = @import("constants.zig");
 
 pub const Backend = struct {
@@ -19,8 +18,6 @@ pub const Backend = struct {
     apps: x11_apps.AppLookup,
     shutdown: ?*syspoll.Shutdown,
     sink: shared.Sink,
-
-    record_state: x11_record.State,
 
     /// Opens the control and data X11 displays and interns the atoms used by the backend.
     pub fn init(options: contract.BackendInitOptions) !Backend {
@@ -39,7 +36,6 @@ pub const Backend = struct {
             .atoms = atoms,
             .shutdown = options.shutdown,
             .sink = options.sink,
-            .record_state = undefined,
         };
     }
 
