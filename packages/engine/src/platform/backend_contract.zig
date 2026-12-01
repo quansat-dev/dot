@@ -6,6 +6,8 @@ pub const InitOptions = struct {
     allocator: std.mem.Allocator,
     /// used for reading clocks
     io: std.Io,
+    /// timer for checking idle state
+    tick: *syspoll.Timer,
     /// optional shutdown wiring
     shutdown: ?*syspoll.Shutdown = null,
     /// how to handle events

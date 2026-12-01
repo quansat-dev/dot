@@ -10,16 +10,16 @@ const shared = struct {
 // may be we can allow configurable soft limits later, but how?
 // Also, consider whether ArrayList is necessary
 pub const max_app_buckets = 32;
-pub const default_idle_timeout_ns: i96 = 5_000_000_000; // 5 seconds
+pub const default_idle_timeout_ns: i96 = 3_000_000_000; // 5 seconds
 
 pub const KeyBucket = struct {
     used: bool = false,
     app: ?shared.app.App = null,
     counts: [256]u32 = @splat(0),
 
-    pub fn reset(self: *KeyBucket, app: ?*const shared.app.App) void {
+    pub fn reset(self: *KeyBucket) void {
         self.used = false;
-        self.app = app.?.*;
+        self.app = null;
         self.counts = @splat(0);
     }
 

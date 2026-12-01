@@ -14,6 +14,9 @@ pub fn main() void {
     defer io_impl.deinit();
     const io = io_impl.io();
 
+    var tick = platform.syspoll.Timer.init(platform.syspoll.Timer.default_interval_ns) catch |err| fatal(err);
+    defer tick.deinit();
+
     var shutdown = platform.syspoll.Shutdown.init() catch |err| fatal(err);
     defer shutdown.deinit();
 
@@ -22,10 +25,12 @@ pub fn main() void {
         .io = io,
         .reporter = &reporter.reporter(),
     });
+    defer tracker.flush();
 
     var b = platform.backend.Backend.init(.{
         .allocator = allocator,
         .io = io,
+        .tick = &tick,
         .shutdown = &shutdown,
         .sink = tracker.sink(),
     }) catch |err| fatal(err);

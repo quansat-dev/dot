@@ -2,12 +2,12 @@
 
 const std = @import("std");
 
-pub const IdleTick = struct {
-    pub const default_interval_ns: i96 = 500_000_000; // 500 ms
+pub const Timer = struct {
+    pub const default_interval_ns: i96 = 1_000_000_000; // 1s
 
     fd: std.posix.fd_t,
 
-    pub fn init(interval_ns: i96) !IdleTick {
+    pub fn init(interval_ns: i96) !Timer {
         const spec = try makeItimerspec(interval_ns);
         const rc = std.os.linux.timerfd_create(
             .MONOTONIC,
@@ -25,13 +25,13 @@ pub const IdleTick = struct {
     }
 
     /// Consumes the timerfd counter so poll can wake again.
-    pub fn drain(self: *const IdleTick) void {
+    pub fn drain(self: *const Timer) void {
         if (self.fd < 0) return;
         var counter: [8]u8 = undefined;
         _ = std.posix.read(self.fd, &counter) catch {};
     }
 
-    pub fn deinit(self: *IdleTick) void {
+    pub fn deinit(self: *Timer) void {
         if (self.fd >= 0) _ = std.os.linux.close(self.fd);
         self.fd = -1;
     }
@@ -56,10 +56,10 @@ fn makeItimerspec(interval_ns: i96) !std.os.linux.itimerspec {
 }
 
 test "makeItimerspec converts nanoseconds for interval and initial expiry" {
-    const spec = try makeItimerspec(IdleTick.default_interval_ns);
+    const spec = try makeItimerspec(Timer.default_interval_ns);
 
-    try std.testing.expectEqual(@as(isize, 0), spec.it_value.sec);
-    try std.testing.expectEqual(@as(isize, IdleTick.default_interval_ns), spec.it_value.nsec);
+    try std.testing.expectEqual(@as(isize, 1), spec.it_value.sec);
+    try std.testing.expectEqual(@as(isize, 0), spec.it_value.nsec);
     try std.testing.expectEqual(spec.it_value.sec, spec.it_interval.sec);
     try std.testing.expectEqual(spec.it_value.nsec, spec.it_interval.nsec);
 }
@@ -80,8 +80,8 @@ test "makeItimerspec rejects intervals greater than i96" {
     try std.testing.expectError(error.IntervalTooLarge, makeItimerspec(std.math.maxInt(i96)));
 }
 
-test "IdleTick creates, exposes, and closes a timerfd" {
-    var tick = try IdleTick.init(IdleTick.default_interval_ns);
+test "Timer creates, exposes, and closes a timerfd" {
+    var tick = try Timer.init(Timer.default_interval_ns);
     defer tick.deinit();
 
     try std.testing.expect(tick.fd >= 0);

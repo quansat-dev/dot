@@ -21,6 +21,7 @@ pub const Backend = struct {
     connection: x11.connection.Connection,
     atoms: x11.atoms.Atoms,
     apps: x11.apps.AppLookup,
+    tick: *platform.syspoll.Timer,
     shutdown: ?*platform.syspoll.Shutdown,
     sink: platform.contract.Sink,
 
@@ -40,6 +41,7 @@ pub const Backend = struct {
             .apps = apps,
             .atoms = atoms,
             .shutdown = options.shutdown,
+            .tick = options.tick,
             .sink = options.sink,
         };
     }
@@ -99,25 +101,33 @@ pub const Backend = struct {
                 .revents = 0,
             },
             .{
+                .fd = self.tick.fd,
+                .events = std.posix.POLL.IN,
+                .revents = 0,
+            },
+            .{
                 .fd = if (self.shutdown) |s| s.fd else -1,
                 .events = std.posix.POLL.IN,
                 .revents = 0,
             },
         };
-        const count: usize = if (self.shutdown != null) 2 else 1;
 
         while (true) {
-            fds[0].revents = 0;
-            if (count == 2) fds[1].revents = 0;
+            for (&fds) |*poll_fd| poll_fd.revents = 0;
 
-            _ = try std.posix.poll(fds[0..count], -1);
+            _ = try std.posix.poll(&fds, -1);
 
             // Drain X data before honouring shutdown, so final input is not lost.
             if (fds[0].revents != 0) {
                 while (x11.c.XPending(data) > 0) x11.c.XRecordProcessReplies(data);
             }
 
-            if (count == 2 and fds[1].revents != 0) {
+            if (fds[1].revents != 0) {
+                self.tick.drain();
+                self.sink.on_tick(self.sink.context);
+            }
+
+            if (fds[2].revents != 0) {
                 (self.shutdown orelse unreachable).drain();
                 break;
             }

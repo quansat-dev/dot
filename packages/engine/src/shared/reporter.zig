@@ -21,7 +21,7 @@ pub const DebugReporter = struct {
         return .{};
     }
 
-	// TODO: move to some other interface, i don't quite like writing &reporter.reporter()
+    // TODO: move to some other interface, i don't quite like writing &reporter.reporter()
     pub fn reporter(self: *DebugReporter) Reporter {
         return .{
             .context = @ptrCast(self),
@@ -68,7 +68,56 @@ pub const DebugReporter = struct {
         self.has_last_app = true;
     }
 
-    fn onActivity(_: ?*anyopaque, _: shared.activity.Activity) void {
-        std.debug.print("got some event", .{});
+    fn onActivity(_: ?*anyopaque, activity: shared.activity.Activity) void {
+        var from_buf: [32]u8 = undefined;
+        const from = formatISOTimestamp(&from_buf, activity.time.from.?.wall) catch "Invalid Timestamp";
+        var to_buf: [32]u8 = undefined;
+        const to = formatISOTimestamp(&to_buf, activity.time.to.?.wall) catch "Invalid Timestamp";
+
+        std.debug.print("aggregated activity across {d} apps ({s} - {s})\n", .{
+            activity.keys.len,
+            from,
+            to,
+        });
+        for (activity.keys.buckets[0..activity.keys.len]) |*bucket| {
+            const name = if (bucket.app) |app| app.name.slice() else shared.app.unknown_app_string;
+            std.debug.print("  - App \"{s}\":\n", .{name});
+            for (bucket.counts, 0..) |count, code| {
+                if (count == 0) continue;
+                std.debug.print("    - Code \"{d}\" pressed {d} times\n", .{ code, count });
+            }
+        }
     }
 };
+
+pub fn formatISOTimestamp(buf: []u8, timestamp: ?std.Io.Clock.Timestamp) ![]const u8 {
+    const ts = timestamp orelse return error.MissingTimestamp;
+
+    if (ts.clock != .real) return error.UnsupportedClock;
+
+    const total_ns = ts.raw.toNanoseconds();
+    const total_secs = @divFloor(total_ns, std.time.ns_per_s);
+    const rem_ns: u64 = @intCast(@mod(total_ns, std.time.ns_per_s));
+    const ms: u64 = rem_ns / std.time.ns_per_ms;
+
+    const epoch_secs = std.time.epoch.EpochSeconds{
+        .secs = @intCast(@max(0, total_secs)),
+    };
+    const year_day = epoch_secs.getEpochDay().calculateYearDay();
+    const month_day = year_day.calculateMonthDay();
+    const day_secs = epoch_secs.getDaySeconds();
+
+    return std.fmt.bufPrint(
+        buf,
+        "{d:0>4}-{d:0>2}-{d:0>2}T{d:0>2}:{d:0>2}:{d:0>2}.{d:0>3}Z",
+        .{
+            year_day.year,
+            month_day.month.numeric(),
+            month_day.day_index + 1,
+            day_secs.getHoursIntoDay(),
+            day_secs.getMinutesIntoHour(),
+            day_secs.getSecondsIntoMinute(),
+            ms,
+        },
+    );
+}

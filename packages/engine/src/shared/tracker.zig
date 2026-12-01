@@ -63,19 +63,22 @@ pub const Tracker = struct {
 
             if (next_index) |index| {
                 const bucket = &self.buckets[index];
-                bucket.reset(a);
+				bucket.used = true;
+				bucket.app = a.*;
                 return bucket;
             }
         }
 
-        return &self.buckets[shared.activity.max_app_buckets];
+        const other_bucket = &self.buckets[shared.activity.max_app_buckets];
+		other_bucket.used = true;
+		return other_bucket;
     }
 
     pub fn flush(self: *Tracker) void {
         var activity = shared.activity.Activity{
             .time = .{
                 .from = self.state.first_input_time,
-                .to = self.state.first_input_time,
+                .to = self.state.last_input_time,
             },
         };
 
@@ -83,7 +86,7 @@ pub const Tracker = struct {
             if (!bucket.used) continue;
             activity.keys.buckets[@intCast(activity.keys.len)] = bucket.*;
             activity.keys.len += 1;
-            bucket.reset(null);
+            bucket.reset();
         }
 
         self.state.reset();
