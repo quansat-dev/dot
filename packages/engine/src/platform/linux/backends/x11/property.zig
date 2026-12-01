@@ -1,8 +1,11 @@
 //! Low-level X11 window-property reads.
 
 const std = @import("std");
-const x11_c = @import("x11_c");
+
 const shared = @import("shared");
+const x11 = struct {
+    pub const c = @import("x11_c");
+};
 
 pub const Property = struct {
     format: c_int,
@@ -19,19 +22,19 @@ pub const WmClass = struct {
 ///
 /// The caller owns `Property.data` and must release it with `XFree`.
 pub fn getProperty(
-    display: *x11_c.Display,
-    window: x11_c.Window,
-    atom: x11_c.Atom,
-    expected_type: x11_c.Atom,
+    display: *x11.c.Display,
+    window: x11.c.Window,
+    atom: x11.c.Atom,
+    expected_type: x11.c.Atom,
     long_length: c_long,
 ) ?Property {
-    var actual_type: x11_c.Atom = 0;
+    var actual_type: x11.c.Atom = 0;
     var actual_format: c_int = 0;
     var items: c_ulong = 0;
     var bytes_after: c_ulong = 0;
     var data: [*c]u8 = null;
 
-    const status = x11_c.XGetWindowProperty(
+    const status = x11.c.XGetWindowProperty(
         display,
         window,
         atom,
@@ -46,8 +49,8 @@ pub fn getProperty(
         &data,
     );
 
-    if (status != x11_c.Success or actual_type != expected_type or data == null) {
-        if (data != null) _ = x11_c.XFree(@ptrCast(data));
+    if (status != x11.c.Success or actual_type != expected_type or data == null) {
+        if (data != null) _ = x11.c.XFree(@ptrCast(data));
         return null;
     }
 
@@ -60,12 +63,12 @@ pub fn getProperty(
 
 /// Reads a single `XA_WINDOW` property value, used for `_NET_ACTIVE_WINDOW`.
 pub fn readWindowAtom(
-    display: *x11_c.Display,
-    window: x11_c.Window,
-    atom: x11_c.Atom,
-) ?x11_c.Window {
-    const property = getProperty(display, window, atom, x11_c.XA_WINDOW, 1) orelse return null;
-    defer _ = x11_c.XFree(@ptrCast(property.data));
+    display: *x11.c.Display,
+    window: x11.c.Window,
+    atom: x11.c.Atom,
+) ?x11.c.Window {
+    const property = getProperty(display, window, atom, x11.c.XA_WINDOW, 1) orelse return null;
+    defer _ = x11.c.XFree(@ptrCast(property.data));
 
     if (property.format != 32 or property.items < 1) return null;
 
@@ -76,9 +79,9 @@ pub fn readWindowAtom(
 /// Reads a single `XA_CARDINAL` property value, used for `_NET_WM_PID`.
 ///
 /// This is private X11 metadata only; PID is not part of the common app model.
-pub fn readPid(display: *x11_c.Display, window: x11_c.Window, atom: x11_c.Atom) ?u32 {
-    const property = getProperty(display, window, atom, x11_c.XA_CARDINAL, 1) orelse return null;
-    defer _ = x11_c.XFree(@ptrCast(property.data));
+pub fn readPid(display: *x11.c.Display, window: x11.c.Window, atom: x11.c.Atom) ?u32 {
+    const property = getProperty(display, window, atom, x11.c.XA_CARDINAL, 1) orelse return null;
+    defer _ = x11.c.XFree(@ptrCast(property.data));
 
     if (property.format != 32 or property.items < 1) return null;
 
@@ -90,9 +93,9 @@ pub fn readPid(display: *x11_c.Display, window: x11_c.Window, atom: x11_c.Atom) 
 ///
 /// X11 stores `instance\0class\0`; the class is generally the more stable
 /// application identifier.
-pub fn readWmClass(display: *x11_c.Display, window: x11_c.Window, atom: x11_c.Atom) ?WmClass {
-    const property = getProperty(display, window, atom, x11_c.XA_STRING, 64) orelse return null;
-    defer _ = x11_c.XFree(@ptrCast(property.data));
+pub fn readWmClass(display: *x11.c.Display, window: x11.c.Window, atom: x11.c.Atom) ?WmClass {
+    const property = getProperty(display, window, atom, x11.c.XA_STRING, 64) orelse return null;
+    defer _ = x11.c.XFree(@ptrCast(property.data));
 
     if (property.format != 8 or property.items < 1) return null;
 

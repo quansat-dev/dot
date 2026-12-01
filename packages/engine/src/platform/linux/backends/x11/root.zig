@@ -1,32 +1,37 @@
 //! X11 backend for the Linux OS
 
-const x11_c = @import("x11_c");
 const std = @import("std");
-const shared = @import("shared");
-const syspoll = @import("syspoll");
-const contract = @import("backend_contract");
 
-const x11_connection = @import("connection.zig");
-const x11_atoms = @import("atoms.zig");
-const x11_apps = @import("apps.zig");
-const constants = @import("constants.zig");
+const shared = @import("shared");
+const x11 = struct {
+    pub const c = @import("x11_c");
+    pub const atoms = @import("atoms.zig");
+    pub const apps = @import("apps.zig");
+    pub const connection = @import("connection.zig");
+    pub const constants = @import("constants.zig");
+    pub const property = @import("property.zig");
+};
+const platform = struct {
+    pub const syspoll = @import("syspoll");
+    pub const contract = @import("backend_contract");
+};
 
 pub const Backend = struct {
     io: std.Io,
-    connection: x11_connection.Connection,
-    atoms: x11_atoms.Atoms,
-    apps: x11_apps.AppLookup,
-    shutdown: ?*syspoll.Shutdown,
-    sink: contract.Sink,
+    connection: x11.connection.Connection,
+    atoms: x11.atoms.Atoms,
+    apps: x11.apps.AppLookup,
+    shutdown: ?*platform.syspoll.Shutdown,
+    sink: platform.contract.Sink,
 
     /// Opens the control and data X11 displays and interns the atoms used by the backend.
-    pub fn init(options: contract.InitOptions) !Backend {
-        var connection = try x11_connection.open();
+    pub fn init(options: platform.contract.InitOptions) !Backend {
+        var connection = try x11.connection.open();
         errdefer connection.deinit();
 
-        const atoms = try x11_atoms.intern(connection.control);
+        const atoms = try x11.atoms.intern(connection.control);
 
-        var apps = x11_apps.AppLookup.init(options.allocator);
+        var apps = x11.apps.AppLookup.init(options.allocator);
         errdefer apps.deinit();
 
         return .{
@@ -59,37 +64,37 @@ pub const Backend = struct {
 
         var major: c_int = 0;
         var minor: c_int = 0;
-        if (x11_c.XRecordQueryVersion(control, &major, &minor) == 0)
+        if (x11.c.XRecordQueryVersion(control, &major, &minor) == 0)
             return error.RecordExtensionUnavailable;
 
-        const range_ptr = x11_c.XRecordAllocRange();
+        const range_ptr = x11.c.XRecordAllocRange();
         if (range_ptr == null) return error.OutOfMemory;
-        defer x11_c.free(@ptrCast(range_ptr));
+        defer x11.c.free(@ptrCast(range_ptr));
 
-        const range: *x11_c.XRecordRange = @ptrCast(&range_ptr[0]);
-        range.* = std.mem.zeroes(x11_c.XRecordRange);
-        range.device_events.first = constants.key_press;
-        range.device_events.last = constants.motion_notify;
-        var ranges = [_][*c]x11_c.XRecordRange{range_ptr};
+        const range: *x11.c.XRecordRange = @ptrCast(&range_ptr[0]);
+        range.* = std.mem.zeroes(x11.c.XRecordRange);
+        range.device_events.first = x11.constants.key_press;
+        range.device_events.last = x11.constants.motion_notify;
+        var ranges = [_][*c]x11.c.XRecordRange{range_ptr};
 
-        var clients = [_]x11_c.XRecordClientSpec{@intCast(x11_c.XRecordAllClients)};
+        var clients = [_]x11.c.XRecordClientSpec{@intCast(x11.c.XRecordAllClients)};
 
-        const ctx = x11_c.XRecordCreateContext(control, 0, &clients, 1, &ranges, 1);
+        const ctx = x11.c.XRecordCreateContext(control, 0, &clients, 1, &ranges, 1);
         if (ctx == 0) return error.ContextCreationFailed;
-        defer _ = x11_c.XRecordFreeContext(control, ctx);
+        defer _ = x11.c.XRecordFreeContext(control, ctx);
 
         // The context is created on the control connection but enabled on the data
         // connection. Flush first so the server knows the context before the data
         // connection references it.
-        _ = x11_c.XSync(control, 0);
+        _ = x11.c.XSync(control, 0);
 
-        if (x11_c.XRecordEnableContextAsync(data, ctx, onRecord, @ptrCast(self)) == 0)
+        if (x11.c.XRecordEnableContextAsync(data, ctx, onRecord, @ptrCast(self)) == 0)
             return error.ContextEnableFailed;
-        defer _ = x11_c.XRecordDisableContext(control, ctx);
+        defer _ = x11.c.XRecordDisableContext(control, ctx);
 
         var fds = [_]std.posix.pollfd{
             .{
-                .fd = x11_c.XConnectionNumber(data),
+                .fd = x11.c.XConnectionNumber(data),
                 .events = std.posix.POLL.IN,
                 .revents = 0,
             },
@@ -109,7 +114,7 @@ pub const Backend = struct {
 
             // Drain X data before honouring shutdown, so final input is not lost.
             if (fds[0].revents != 0) {
-                while (x11_c.XPending(data) > 0) x11_c.XRecordProcessReplies(data);
+                while (x11.c.XPending(data) > 0) x11.c.XRecordProcessReplies(data);
             }
 
             if (count == 2 and fds[1].revents != 0) {
@@ -125,48 +130,48 @@ pub const Backend = struct {
 /// Stamps time first, filters bookkeeping records, decodes one X11 event,
 /// resolves the active app, and forwards an owned `ObservedEvent` to the sink.
 /// `closure` points to the backend-owned `State`.
-fn onRecord(closure: x11_c.XPointer, raw: [*c]x11_c.XRecordInterceptData) callconv(.c) void {
+fn onRecord(closure: x11.c.XPointer, raw: [*c]x11.c.XRecordInterceptData) callconv(.c) void {
     if (raw == null) return;
-    defer x11_c.XRecordFreeData(raw);
+    defer x11.c.XRecordFreeData(raw);
 
     const ctx: *Backend = @ptrCast(@alignCast(closure));
-    const data: *x11_c.XRecordInterceptData = @ptrCast(&raw[0]);
-    if (data.category != constants.record_from_server) return;
+    const data: *x11.c.XRecordInterceptData = @ptrCast(&raw[0]);
+    if (data.category != x11.constants.record_from_server) return;
 
     const byte_len: usize = @intCast(data.data_len * 4);
-    if (byte_len != @sizeOf(x11_c.xEvent)) return;
+    if (byte_len != @sizeOf(x11.c.xEvent)) return;
     const bytes = data.data[0..byte_len];
-    const x11_event: *const x11_c.xEvent = @ptrCast(@alignCast(bytes.ptr));
+    const x11_event: *const x11.c.xEvent = @ptrCast(@alignCast(bytes.ptr));
 
     const event = switch (x11_event.u.u.type) {
-        constants.key_press, constants.key_release => shared.event.Event{
+        x11.constants.key_press, x11.constants.key_release => shared.event.Event{
             .key = .{
                 .meta = .{
                     .app = ctx.apps.active(ctx.connection.control, ctx.atoms) catch null,
                     .time = shared.time.Timestamp.now(ctx.io),
                 },
                 .detail = .{
-                    .action = if (x11_event.u.u.type == constants.key_press) .press else .release,
+                    .action = if (x11_event.u.u.type == x11.constants.key_press) .press else .release,
                     .code = @intCast(x11_event.u.u.detail),
                     // there is more data via .u.u.keyButtonPointer, but we don't need them for now
                 },
             },
         },
-        constants.button_press, constants.button_release => shared.event.Event{
+        x11.constants.button_press, x11.constants.button_release => shared.event.Event{
             .click = .{
                 .meta = .{
                     .app = ctx.apps.active(ctx.connection.control, ctx.atoms) catch null,
                     .time = shared.time.Timestamp.now(ctx.io),
                 },
                 .detail = .{
-                    .action = if (x11_event.u.u.type == constants.button_press) .press else .release,
+                    .action = if (x11_event.u.u.type == x11.constants.button_press) .press else .release,
                     .button = @intCast(x11_event.u.u.detail),
                     .x = @intCast(x11_event.u.keyButtonPointer.rootX),
                     .y = @intCast(x11_event.u.keyButtonPointer.rootY),
                 },
             },
         },
-        constants.motion_notify => shared.event.Event{
+        x11.constants.motion_notify => shared.event.Event{
             .motion = .{
                 .meta = .{
                     .app = ctx.apps.active(ctx.connection.control, ctx.atoms) catch null,

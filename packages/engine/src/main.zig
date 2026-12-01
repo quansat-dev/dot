@@ -74,7 +74,6 @@ const Printer = struct {
     fn rememberApp(self: *Printer, app_id: []const u8) void {
         self.last_app_id.set(app_id);
         self.has_last_app = true;
-
     }
 };
 

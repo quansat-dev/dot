@@ -2,12 +2,13 @@
 
 const std = @import("std");
 
-const x11_c = @import("x11_c");
 const shared = @import("shared");
-
-const atoms_mod = @import("atoms.zig");
-const constants = @import("constants.zig");
-const property = @import("property.zig");
+const x11 = struct {
+    pub const c = @import("x11_c");
+    pub const atoms = @import("atoms.zig");
+    pub const constants = @import("constants.zig");
+    pub const property = @import("property.zig");
+};
 
 pub const AppLookup = struct {
     cache: std.AutoHashMap(u64, ?shared.app.App),
@@ -27,16 +28,16 @@ pub const AppLookup = struct {
     /// Results are cached by X11 window id, including negative lookups.
     pub fn active(
         self: *AppLookup,
-        display: *x11_c.Display,
-        atoms: atoms_mod.Atoms,
+        display: *x11.c.Display,
+        atoms: x11.atoms.Atoms,
     ) !?shared.app.App {
         const window = resolveActiveAppWindow(display, atoms) orelse return null;
         const id = windowId(window);
 
         if (self.cache.get(id)) |cached| return cached;
 
-        if (property.readWmClass(display, window, atoms.wm_class)) |wm| {
-            const appString = property.preferredAppId(wm);
+        if (x11.property.readWmClass(display, window, atoms.wm_class)) |wm| {
+            const appString = x11.property.preferredAppId(wm);
             const app = shared.app.App{
                 .id = appString,
                 .name = appString,
@@ -50,7 +51,7 @@ pub const AppLookup = struct {
 };
 
 /// Converts an X11 window id to the opaque cache key used by the backend.
-fn windowId(window: x11_c.Window) u64 {
+fn windowId(window: x11.c.Window) u64 {
     return @intCast(window);
 }
 
@@ -59,16 +60,16 @@ fn windowId(window: x11_c.Window) u64 {
 /// `_NET_WM_PID` remains a private heuristic for windows that publish no
 /// `WM_CLASS`.
 fn hasAppProperties(
-    display: *x11_c.Display,
-    atoms: atoms_mod.Atoms,
-    window: x11_c.Window,
+    display: *x11.c.Display,
+    atoms: x11.atoms.Atoms,
+    window: x11.c.Window,
 ) bool {
     // Keep this private X11 heuristic: some windows publish a PID but no
     // WM_CLASS, and should still be treated as application windows.
-    if (property.readPid(display, window, atoms.net_wm_pid) != null) return true;
+    if (x11.property.readPid(display, window, atoms.net_wm_pid) != null) return true;
 
-    if (property.readWmClass(display, window, atoms.wm_class)) |wm|
-        return property.preferredAppId(wm).len > 0;
+    if (x11.property.readWmClass(display, window, atoms.wm_class)) |wm|
+        return x11.property.preferredAppId(wm).len > 0;
 
     return false;
 }
@@ -77,11 +78,11 @@ fn hasAppProperties(
 ///
 /// Stops before WM frames and caps the walk at 64 parent links.
 fn resolveAppWindow(
-    display: *x11_c.Display,
-    atoms: atoms_mod.Atoms,
-    root: x11_c.Window,
-    start: x11_c.Window,
-) ?x11_c.Window {
+    display: *x11.c.Display,
+    atoms: x11.atoms.Atoms,
+    root: x11.c.Window,
+    start: x11.c.Window,
+) ?x11.c.Window {
     var window = start;
     var depth: usize = 0;
 
@@ -92,12 +93,12 @@ fn resolveAppWindow(
         // all the way to the top would often land on a WM frame instead.
         if (hasAppProperties(display, atoms, window)) return window;
 
-        var root_return: x11_c.Window = 0;
-        var parent_return: x11_c.Window = 0;
-        var children_return: [*c]x11_c.Window = null;
+        var root_return: x11.c.Window = 0;
+        var parent_return: x11.c.Window = 0;
+        var children_return: [*c]x11.c.Window = null;
         var children_count: c_uint = 0;
 
-        const status = x11_c.XQueryTree(
+        const status = x11.c.XQueryTree(
             display,
             window,
             &root_return,
@@ -106,7 +107,7 @@ fn resolveAppWindow(
             &children_count,
         );
 
-        if (children_return != null) _ = x11_c.XFree(@ptrCast(children_return));
+        if (children_return != null) _ = x11.c.XFree(@ptrCast(children_return));
         if (status == 0) return null;
 
         if (parent_return == 0 or parent_return == root or parent_return == window)
@@ -120,19 +121,19 @@ fn resolveAppWindow(
 
 /// Finds the app window under the pointer when X11 focus is `PointerRoot`.
 fn windowUnderPointer(
-    display: *x11_c.Display,
-    atoms: atoms_mod.Atoms,
-    root: x11_c.Window,
-) ?x11_c.Window {
-    var root_return: x11_c.Window = 0;
-    var child_return: x11_c.Window = 0;
+    display: *x11.c.Display,
+    atoms: x11.atoms.Atoms,
+    root: x11.c.Window,
+) ?x11.c.Window {
+    var root_return: x11.c.Window = 0;
+    var child_return: x11.c.Window = 0;
     var root_x: c_int = 0;
     var root_y: c_int = 0;
     var win_x: c_int = 0;
     var win_y: c_int = 0;
     var mask: c_uint = 0;
 
-    if (x11_c.XQueryPointer(
+    if (x11.c.XQueryPointer(
         display,
         root,
         &root_return,
@@ -152,23 +153,23 @@ fn windowUnderPointer(
 ///
 /// Prefers the EWMH `_NET_ACTIVE_WINDOW` property, then falls back to core X11
 /// keyboard focus and the `PointerRoot` case.
-fn resolveActiveAppWindow(display: *x11_c.Display, atoms: atoms_mod.Atoms) ?x11_c.Window {
-    const root = x11_c.XDefaultRootWindow(display);
+fn resolveActiveAppWindow(display: *x11.c.Display, atoms: x11.atoms.Atoms) ?x11.c.Window {
+    const root = x11.c.XDefaultRootWindow(display);
 
     // EWMH window managers publish their active window here. This is already
     // the application window, not a WM frame.
-    if (property.readWindowAtom(display, root, atoms.net_active_window)) |window| {
+    if (x11.property.readWindowAtom(display, root, atoms.net_active_window)) |window| {
         if (window != 0 and window != root)
             return resolveAppWindow(display, atoms, root, window) orelse window;
     }
 
     // Core X11 fallback: keyboard focus.
-    var focus: x11_c.Window = 0;
+    var focus: x11.c.Window = 0;
     var revert_to: c_int = 0;
-    if (x11_c.XGetInputFocus(display, &focus, &revert_to) == 0) return null;
+    if (x11.c.XGetInputFocus(display, &focus, &revert_to) == 0) return null;
 
     if (focus == 0) return null;
-    if (focus == constants.pointer_root) return windowUnderPointer(display, atoms, root);
+    if (focus == x11.constants.pointer_root) return windowUnderPointer(display, atoms, root);
     if (focus == root) return null;
 
     return resolveAppWindow(display, atoms, root, focus) orelse focus;
