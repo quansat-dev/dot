@@ -8,6 +8,19 @@ pub const Timestamp = struct {
     wall: std.Io.Clock.Timestamp,
     awake: std.Io.Clock.Timestamp,
 
+    pub fn at(ns: i96) Timestamp {
+        return .{
+            .wall = .{
+                .raw = .fromNanoseconds(ns),
+                .clock = .real,
+            },
+            .awake = .{
+                .raw = .fromNanoseconds(ns),
+                .clock = .awake,
+            },
+        };
+    }
+
     pub fn now(io: std.Io) Timestamp {
         return .{
             .wall = .now(io, .real),
