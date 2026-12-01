@@ -35,21 +35,26 @@ pub fn build(b: *std.Build) void {
     });
 
     const backend_name = b.option([]const u8, "backend", "Input backend") orelse "x11";
+
     const is_x11 = std.mem.eql(u8, backend_name, "x11");
     const backend_root = if (is_x11)
         b.path("src/platform/linux/backends/x11/root.zig")
     else
         std.debug.panic("unsupported backend: {s}", .{backend_name});
-
-    const backend_imports = b.allocator.alloc(std.Build.Module.Import, 4) catch unreachable;
-    backend_imports[0] = .{ .name = "shared", .module = shared_mod };
-    backend_imports[1] = .{ .name = "syspoll", .module = syspoll_mod };
-    backend_imports[2] = .{ .name = "backend_contract", .module = backend_contract_mod };
+    const backend_mod = b.createModule(.{
+        .root_source_file = backend_root,
+        .target = target,
+        .optimize = optimize,
+        .imports = &.{
+            .{ .name = "shared", .module = shared_mod },
+            .{ .name = "syspoll", .module = syspoll_mod },
+            .{ .name = "backend_contract", .module = backend_contract_mod },
+        },
+    });
 
     // Only give the selected backend the imports its implementation needs.
     if (is_x11) {
         const translate_c = b.dependency("translate_c", .{});
-
         const x11_c: Translator = .init(translate_c, .{
             .name = "x11_c",
             .c_source_file = b.path("src/platform/linux/backends/x11/x11.h"),
@@ -61,16 +66,8 @@ pub fn build(b: *std.Build) void {
                 .{ .name = "Xtst" },
             },
         });
-
-        backend_imports[3] = .{ .name = "x11_c", .module = x11_c.mod };
+        backend_mod.addImport("x11_c", x11_c.mod);
     }
-
-    const backend_mod = b.createModule(.{
-        .root_source_file = backend_root,
-        .target = target,
-        .optimize = optimize,
-        .imports = backend_imports,
-    });
 
     const platform_mod = b.createModule(.{
         .root_source_file = b.path("src/platform/root.zig"),
@@ -82,6 +79,7 @@ pub fn build(b: *std.Build) void {
             .{ .name = "syspoll", .module = syspoll_mod },
         },
     });
+    shared_mod.addImport("platform", platform_mod);
 
     const exe = b.addExecutable(.{
         .name = "dot-engine",
