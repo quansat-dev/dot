@@ -11,7 +11,7 @@ const Printer = struct {
     last_app_id: shared.app.AppString = shared.app.AppString.init(),
     has_last_app: bool = false,
 
-    pub fn sink(self: *Printer) shared.Sink {
+    pub fn sink(self: *Printer) platform.backend.Sink {
         return .{
             .context = @ptrCast(self),
             .on_event = onEvent,
@@ -74,6 +74,7 @@ const Printer = struct {
     fn rememberApp(self: *Printer, app_id: []const u8) void {
         self.last_app_id.set(app_id);
         self.has_last_app = true;
+
     }
 };
 
@@ -94,7 +95,7 @@ pub fn main() void {
 
     var printer: Printer = .{};
 
-    var b = platform.Backend.init(.{
+    var b = platform.backend.Backend.init(.{
         .allocator = allocator,
         .io = io,
         .shutdown = &shutdown,

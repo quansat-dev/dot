@@ -2,14 +2,23 @@ const std = @import("std");
 const syspoll = @import("syspoll");
 const shared = @import("shared");
 
-pub const BackendInitOptions = struct {
+pub const InitOptions = struct {
     allocator: std.mem.Allocator,
     /// used for reading clocks
     io: std.Io,
     /// optional shutdown wiring
     shutdown: ?*syspoll.Shutdown = null,
     /// how to handle events
-    sink: shared.Sink,
+    sink: Sink,
+};
+
+/// How a backend reports input events back to the platform-agnostic caller.
+pub const Sink = struct {
+    context: ?*anyopaque = null,
+    on_event: *const fn (
+        context: ?*anyopaque,
+        event: shared.event.Event,
+    ) void,
 };
 
 // Backend contract to be satisfied by all backend implementation:

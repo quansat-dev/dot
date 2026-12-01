@@ -1,11 +1,13 @@
 const std = @import("std");
 
-const App = @import("app.zig").App;
-const Timestamp = @import("time.zig").Timestamp;
+const shared = struct {
+    pub const app = @import("app.zig");
+    pub const time = @import("time.zig");
+};
 
 pub const EventMetadata = struct {
-    app: ?App,
-    time: Timestamp,
+    app: ?shared.app.App,
+    time: shared.time.Timestamp,
 };
 
 pub const KeyboardEvent = struct {
@@ -58,8 +60,8 @@ fn initTestMeta() EventMetadata {
     defer io_impl.deinit();
     const io = io_impl.io();
     return .{
-        .app = App.init(),
-        .time = Timestamp.now(io),
+        .app = shared.app.App.init(),
+        .time = shared.time.Timestamp.now(io),
     };
 }
 

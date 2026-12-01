@@ -17,10 +17,10 @@ pub const Backend = struct {
     atoms: x11_atoms.Atoms,
     apps: x11_apps.AppLookup,
     shutdown: ?*syspoll.Shutdown,
-    sink: shared.Sink,
+    sink: contract.Sink,
 
     /// Opens the control and data X11 displays and interns the atoms used by the backend.
-    pub fn init(options: contract.BackendInitOptions) !Backend {
+    pub fn init(options: contract.InitOptions) !Backend {
         var connection = try x11_connection.open();
         errdefer connection.deinit();
 
