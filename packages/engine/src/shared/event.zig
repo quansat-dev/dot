@@ -45,10 +45,10 @@ pub const Event = union(enum) {
         };
     }
 
-    pub fn isKeyPress(self: *const Event) bool {
+    pub fn asKeyPress(self: *const Event) ?KeyboardEvent {
         return switch (self.*) {
-            .key => |k| k.detail.action == .press,
-            else => false,
+            .key => |k| if (k.detail.action == .press) k else null,
+            else => null,
         };
     }
 };
@@ -63,7 +63,7 @@ fn initTestMeta() EventMetadata {
     };
 }
 
-test ".isKeyPress correctly classifies keypress event" {
+test ".asKeyPress correctly classifies keypress event" {
     const meta = initTestMeta();
 
     var event: Event = .{
@@ -75,9 +75,9 @@ test ".isKeyPress correctly classifies keypress event" {
             },
         },
     };
-    try std.testing.expect(event.isKeyPress());
+    try std.testing.expectEqual(event.key, event.asKeyPress());
     event.key.detail.action = .release;
-    try std.testing.expect(!event.isKeyPress());
+    try std.testing.expect(event.asKeyPress() == null);
 
     event = .{
         .click = .{
@@ -90,9 +90,9 @@ test ".isKeyPress correctly classifies keypress event" {
             },
         },
     };
-    try std.testing.expect(!event.isKeyPress());
+    try std.testing.expect(event.asKeyPress() == null);
     event.click.detail.action = .press;
-    try std.testing.expect(!event.isKeyPress());
+    try std.testing.expect(event.asKeyPress() == null);
 
     event = .{
         .motion = .{
@@ -103,7 +103,7 @@ test ".isKeyPress correctly classifies keypress event" {
             },
         },
     };
-    try std.testing.expect(!event.isKeyPress());
+    try std.testing.expect(event.asKeyPress() == null);
 }
 
 test ".meta correctly returns event metadata" {
