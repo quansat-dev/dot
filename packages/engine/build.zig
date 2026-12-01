@@ -131,6 +131,20 @@ pub fn build(b: *std.Build) void {
     })).step);
     test_step.dependOn(&b.addRunArtifact(b.addTest(.{
         .root_module = b.createModule(.{
+            .root_source_file = b.path("src/shared/app.zig"),
+            .target = target,
+            .optimize = optimize,
+        }),
+    })).step);
+    test_step.dependOn(&b.addRunArtifact(b.addTest(.{
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("src/shared/event.zig"),
+            .target = target,
+            .optimize = optimize,
+        }),
+    })).step);
+    test_step.dependOn(&b.addRunArtifact(b.addTest(.{
+        .root_module = b.createModule(.{
             .root_source_file = b.path("src/shared/root.zig"),
             .target = target,
             .optimize = optimize,
