@@ -8,7 +8,7 @@ const shared = @import("shared");
 /// changes; this makes app-switch observations visible without a motion flood.
 /// Keyboard events are always printed. This filtering is test-only scaffolding.
 const Printer = struct {
-    last_app_id: shared.Name = .{},
+    last_app_id: shared.app.AppString = shared.app.AppString.init(),
     has_last_app: bool = false,
 
     pub fn sink(self: *Printer) shared.Sink {
@@ -20,41 +20,36 @@ const Printer = struct {
 
     fn onEvent(
         ctx: ?*anyopaque,
-        observed: shared.ObservedEvent,
+        event: shared.event.Event,
     ) void {
         const self: *Printer = @ptrCast(@alignCast(ctx.?));
 
-        var app = observed.app;
-        const app_ptr: ?*const shared.AppInfo = if (app) |*a| a else null;
-
-        const app_name = shared.displayName(app_ptr);
-        const app_id = shared.displayId(app_ptr);
-
-        switch (observed.event) {
+        const app = event.meta().app orelse shared.app.App.init();
+        const app_id = app.id.slice();
+        const app_name = app.name.slice();
+        switch (event) {
             .key => |e| {
                 self.rememberApp(app_id);
                 std.debug.print(
-                    "key {s} code={d} state={d} time={d} app={s} id={s}\n",
+                    "key {s} code={d} app={s} id={s}\n",
                     .{
-                        if (e.action == .press) "press" else "release",
-                        e.code,
-                        e.state,
-                        e.time,
+                        if (e.detail.action == .press) "press" else "release",
+                        e.detail.code,
                         app_name,
                         app_id,
                     },
                 );
             },
-            .button => |e| {
+            .click => |e| {
                 if (!self.appChanged(app_id)) return;
                 self.rememberApp(app_id);
                 std.debug.print(
                     "mouse {s} button={d} x={d} y={d} app={s} id={s}\n",
                     .{
-                        if (e.action == .press) "press" else "release",
-                        e.button,
-                        e.x,
-                        e.y,
+                        if (e.detail.action == .press) "press" else "release",
+                        e.detail.button,
+                        e.detail.x,
+                        e.detail.y,
                         app_name,
                         app_id,
                     },
@@ -65,7 +60,7 @@ const Printer = struct {
                 self.rememberApp(app_id);
                 std.debug.print(
                     "mouse move x={d} y={d} app={s} id={s}\n",
-                    .{ e.x, e.y, app_name, app_id },
+                    .{ e.detail.x, e.detail.y, app_name, app_id },
                 );
             },
         }

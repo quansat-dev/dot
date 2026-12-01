@@ -4,7 +4,7 @@ const App = @import("app.zig").App;
 const Timestamp = @import("time.zig").Timestamp;
 
 pub const EventMetadata = struct {
-    app: App,
+    app: ?App,
     time: Timestamp,
 };
 

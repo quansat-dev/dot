@@ -10,14 +10,14 @@ const constants = @import("constants.zig");
 const property = @import("property.zig");
 
 pub const AppLookup = struct {
-    cache: std.AutoHashMap(u64, ?shared.AppInfo),
+    cache: std.AutoHashMap(u64, ?shared.app.App),
 
-    /// Creates an empty app-info cache.
+    /// Creates an empty app cache.
     pub fn init(allocator: std.mem.Allocator) AppLookup {
-        return .{ .cache = std.AutoHashMap(u64, ?shared.AppInfo).init(allocator) };
+        return .{ .cache = std.AutoHashMap(u64, ?shared.app.App).init(allocator) };
     }
 
-    /// Releases the app-info cache.
+    /// Releases the app cache.
     pub fn deinit(self: *AppLookup) void {
         self.cache.deinit();
     }
@@ -29,15 +29,23 @@ pub const AppLookup = struct {
         self: *AppLookup,
         display: *x11_c.Display,
         atoms: atoms_mod.Atoms,
-    ) ?shared.AppInfo {
+    ) !?shared.app.App {
         const window = resolveActiveAppWindow(display, atoms) orelse return null;
         const id = windowId(window);
 
         if (self.cache.get(id)) |cached| return cached;
 
-        const info = lookupAppInfo(display, atoms, window);
-        self.cache.put(id, info) catch {};
-        return info;
+        if (property.readWmClass(display, window, atoms.wm_class)) |wm| {
+            const appString = property.preferredAppId(wm);
+            const app = shared.app.App{
+                .id = appString,
+                .name = appString,
+            };
+            try self.cache.put(id, app);
+            return app;
+        }
+
+        return null;
     }
 };
 
@@ -164,24 +172,4 @@ fn resolveActiveAppWindow(display: *x11_c.Display, atoms: atoms_mod.Atoms) ?x11_
     if (focus == root) return null;
 
     return resolveAppWindow(display, atoms, root, focus) orelse focus;
-}
-
-/// Builds `AppInfo` from the X11 `WM_CLASS` property of `window`.
-///
-/// Both `name` and `id` use the preferred WM_CLASS value on X11; they may
-/// diverge when other backends or richer name sources are added.
-fn lookupAppInfo(
-    display: *x11_c.Display,
-    atoms: atoms_mod.Atoms,
-    window: x11_c.Window,
-) shared.AppInfo {
-    var info = shared.AppInfo{};
-
-    if (property.readWmClass(display, window, atoms.wm_class)) |wm| {
-        const id = property.preferredAppId(wm);
-        info.id = id;
-        info.name = id;
-    }
-
-    return info;
 }

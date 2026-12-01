@@ -8,7 +8,6 @@ const syspoll = @import("syspoll");
 const atoms_mod = @import("atoms.zig");
 const apps = @import("apps.zig");
 const constants = @import("constants.zig");
-const event = @import("event.zig");
 
 /// Callback state owned by the backend.
 ///
@@ -19,7 +18,7 @@ pub const State = struct {
     io: std.Io = undefined,
     control: *x11_c.Display,
     atoms: atoms_mod.Atoms,
-    apps: ?*apps.AppLookup = null,
+    apps: *apps.AppLookup,
     sink: ?shared.Sink = null,
 };
 
@@ -104,27 +103,59 @@ pub fn listen(
 /// `closure` points to the backend-owned `State`.
 fn onRecord(closure: x11_c.XPointer, raw: [*c]x11_c.XRecordInterceptData) callconv(.c) void {
     if (raw == null) return;
-
-    const ctx: *State = @ptrCast(@alignCast(closure));
-    const at = shared.time.Timestamp.now(ctx.io);
-
-    const data: *x11_c.XRecordInterceptData = @ptrCast(&raw[0]);
     defer x11_c.XRecordFreeData(raw);
 
+    const ctx: *State = @ptrCast(@alignCast(closure));
+    const data: *x11_c.XRecordInterceptData = @ptrCast(&raw[0]);
     if (data.category != constants.record_from_server) return;
 
     const byte_len: usize = @intCast(data.data_len * 4);
     if (byte_len != @sizeOf(x11_c.xEvent)) return;
-
     const bytes = data.data[0..byte_len];
-    const raw_event: *const x11_c.xEvent = @ptrCast(@alignCast(bytes.ptr));
+    const x11_event: *const x11_c.xEvent = @ptrCast(@alignCast(bytes.ptr));
 
-    const translated = event.translate(raw_event) orelse return;
-    var app = ctx.apps.?.active(ctx.control, ctx.atoms);
+    const event = switch (x11_event.u.u.type) {
+        constants.key_press, constants.key_release => shared.event.Event{
+            .key = .{
+                .meta = .{
+                    .app = ctx.apps.active(ctx.control, ctx.atoms) catch null,
+                    .time = shared.time.Timestamp.now(ctx.io),
+                },
+                .detail = .{
+                    .action = if (x11_event.u.u.type == constants.key_press) .press else .release,
+                    .code = @intCast(x11_event.u.u.detail),
+                    // there is more data via .u.u.keyButtonPointer, but we don't need them for now
+                },
+            },
+        },
+        constants.button_press, constants.button_release => shared.event.Event{
+            .click = .{
+                .meta = .{
+                    .app = ctx.apps.active(ctx.control, ctx.atoms) catch null,
+                    .time = shared.time.Timestamp.now(ctx.io),
+                },
+                .detail = .{
+                    .action = if (x11_event.u.u.type == constants.button_press) .press else .release,
+                    .button = @intCast(x11_event.u.u.detail),
+                    .x = @intCast(x11_event.u.keyButtonPointer.rootX),
+                    .y = @intCast(x11_event.u.keyButtonPointer.rootY),
+                },
+            },
+        },
+        constants.motion_notify => shared.event.Event{
+            .motion = .{
+                .meta = .{
+                    .app = ctx.apps.active(ctx.control, ctx.atoms) catch null,
+                    .time = shared.time.Timestamp.now(ctx.io),
+                },
+                .detail = .{
+                    .x = @intCast(x11_event.u.keyButtonPointer.rootX),
+                    .y = @intCast(x11_event.u.keyButtonPointer.rootY),
+                },
+            },
+        },
+        else => null,
+    } orelse return;
 
-    ctx.sink.?.on_event(ctx.sink.?.context, .{
-        .event = translated,
-        .app = if (app) |*a| a.* else null,
-        .at = at,
-    });
+    ctx.sink.?.on_event(ctx.sink.?.context, event);
 }

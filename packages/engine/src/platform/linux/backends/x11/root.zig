@@ -11,11 +11,13 @@ const x11_apps = @import("apps.zig");
 const x11_record = @import("record.zig");
 
 pub const Backend = struct {
+    io: std.Io,
     connection: x11_connection.Connection,
     atoms: x11_atoms.Atoms,
     apps: x11_apps.AppLookup,
-    record_state: x11_record.State,
     shutdown: ?*syspoll.Shutdown,
+
+    record_state: x11_record.State,
 
     /// Opens the control and data X11 displays and interns the atoms used by the backend.
     pub fn init(options: contract.BackendInitOptions) !Backend {
@@ -24,16 +26,16 @@ pub const Backend = struct {
 
         const atoms = try x11_atoms.intern(connection.control);
 
+        var apps = x11_apps.AppLookup.init(options.allocator);
+        errdefer apps.deinit();
+
         return .{
+            .io = options.io,
             .connection = connection,
+            .apps = apps,
             .atoms = atoms,
-            .apps = x11_apps.AppLookup.init(options.allocator),
-            .record_state = .{
-                .io = options.io,
-                .control = connection.control,
-                .atoms = atoms,
-            },
             .shutdown = options.shutdown,
+            .record_state = undefined,
         };
     }
 
@@ -52,9 +54,14 @@ pub const Backend = struct {
     /// Configuration uses the control connection; the event stream uses the data
     /// connection. The context is created before it is enabled on `data`.
     pub fn listen(self: *Backend, sink: shared.Sink) !void {
-        self.record_state.apps = &self.apps;
         self.record_state.sink = sink;
-
+        self.record_state = .{
+            .io = self.io,
+            .control = self.connection.control,
+            .atoms = self.atoms,
+            .apps = &self.apps,
+            .sink = sink,
+        };
         try x11_record.listen(self.connection.data, &self.record_state, self.shutdown);
     }
 };
