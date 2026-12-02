@@ -8,15 +8,20 @@ pre-commit:
     - merge
     - rebase
   jobs:
-    - name: engine
-      root: engine
+    - name: dot
+      root: packages/dot
       group:
         parallel: false
         jobs:
-          - name: check
-            run: zig ast-check {staged_files}
+          - name: ast-check
+            glob: "*.{zig,zon}"
+            run: |
+              for file in {staged_files}; do
+                zig ast-check "$file" || exit 1
+              done
             stage_fixed: true
           - name: format
+            glob: "*.{zig,zon}"
             run: zig fmt {staged_files}
             stage_fixed: true
 commit-msg:

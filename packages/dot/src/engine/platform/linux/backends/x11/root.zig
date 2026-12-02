@@ -18,14 +18,15 @@ const platform = struct {
 };
 
 pub const Backend = struct {
+    // set on init
     io: std.Io,
     connection: x11.connection.Connection,
     atoms: x11.atoms.Atoms,
     apps: x11.apps.AppLookup,
     keymap: x11.keymap.Keymap,
-    tick: *platform.syspoll.Timer,
-    shutdown: ?*platform.syspoll.Shutdown,
-    sink: platform.contract.Sink,
+
+    // set on listen
+    sink: ?platform.contract.Sink,
 
     /// Opens the control and data X11 displays and interns the atoms used by the backend.
     pub fn init(options: platform.contract.InitOptions) !Backend {
@@ -45,9 +46,7 @@ pub const Backend = struct {
             .apps = apps,
             .atoms = atoms,
             .keymap = keymap,
-            .shutdown = options.shutdown,
-            .tick = options.tick,
-            .sink = options.sink,
+            .sink = null,
         };
     }
 
@@ -65,7 +64,9 @@ pub const Backend = struct {
     ///
     /// Configuration uses the control connection; the event stream uses the data
     /// connection. The context is created before it is enabled on `data`.
-    pub fn listen(self: *Backend) !void {
+    pub fn listen(self: *Backend, options: platform.contract.ListenOptions) !void {
+        self.sink = options.sink;
+
         const data = self.connection.data;
         const control = self.connection.control;
 
@@ -106,12 +107,12 @@ pub const Backend = struct {
                 .revents = 0,
             },
             .{
-                .fd = self.tick.fd,
+                .fd = options.tick.fd,
                 .events = std.posix.POLL.IN,
                 .revents = 0,
             },
             .{
-                .fd = if (self.shutdown) |s| s.fd else -1,
+                .fd = if (options.shutdown) |s| s.fd else -1,
                 .events = std.posix.POLL.IN,
                 .revents = 0,
             },
@@ -128,12 +129,12 @@ pub const Backend = struct {
             }
 
             if (fds[1].revents != 0) {
-                self.tick.drain();
-                self.sink.on_tick(self.sink.context);
+                options.tick.drain();
+                options.sink.on_tick(options.sink.context);
             }
 
             if (fds[2].revents != 0) {
-                (self.shutdown orelse unreachable).drain();
+                (options.shutdown orelse unreachable).drain();
                 break;
             }
         }
@@ -199,5 +200,7 @@ fn onRecord(closure: x11.c.XPointer, raw: [*c]x11.c.XRecordInterceptData) callco
         else => null,
     } orelse return;
 
-    ctx.sink.on_event(ctx.sink.context, event);
+    if (ctx.sink) |sink| {
+        sink.on_event(sink.context, event);
+    }
 }

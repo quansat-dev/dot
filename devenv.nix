@@ -15,19 +15,14 @@
     pkg-config
   ];
 
-  tasks."cli:build" = {
+  tasks."dot:build" = {
     exec = "zig build";
-    cwd = "${config.git.root}/packages/cli";
+    cwd = "${config.git.root}/packages/dot";
   };
 
-  tasks."engine:build" = {
-    exec = "zig build";
-    cwd = "${config.git.root}/packages/engine";
-  };
-
-  tasks."engine:test" = {
+  tasks."dot:test" = {
     exec = "zig build test";
-    cwd = "${config.git.root}/packages/engine";
+    cwd = "${config.git.root}/packages/dot";
   };
 
   tasks."workspace:init" = {

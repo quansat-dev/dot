@@ -6,9 +6,9 @@ const shared = struct {
 
 /// The current state of the activity tracker
 pub const Mode = enum {
-    /// The tracker hasn't record any activity for a timeout_ns
+    /// The engine hasn't record any activity for a timeout_ns
     idle,
-    /// The tracker has recorded some activity within timeout_ns
+    /// The engine has recorded some activity within timeout_ns
     active,
 };
 

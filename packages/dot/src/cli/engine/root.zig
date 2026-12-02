@@ -1,7 +1,7 @@
 const std = @import("std");
 const zli = @import("zli");
 
-const start = @import("start.zig");
+const run = @import("run.zig");
 const stop = @import("stop.zig");
 const status = @import("status.zig");
 
@@ -12,7 +12,7 @@ pub fn register(init_options: zli.InitOptions) !*zli.Command {
     }, showHelp);
 
     try command.addCommands(&.{
-        try start.register(init_options),
+        try run.register(init_options),
         try stop.register(init_options),
         try status.register(init_options),
     });

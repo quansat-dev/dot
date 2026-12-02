@@ -111,3 +111,6 @@ fn firstKeysym(desc: *const x11.c.XkbDescRec, keycode: usize) ?u32 {
     if (offset >= @as(usize, @intCast(map.num_syms))) return null;
     return @intCast(syms[offset]);
 }
+
+// FIXME: we should probably extract this whole thing into its own package, say w3c-code,
+// for better and encapsulation and maintainability
