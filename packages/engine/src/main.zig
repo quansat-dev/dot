@@ -8,7 +8,17 @@ fn fatal(err: anyerror) noreturn {
 }
 
 pub fn main() void {
-    const allocator = std.heap.page_allocator;
+	// FIXME: keep debug allocator for testing purposes
+	// remove once ready for publication
+    var debug_allocator = std.heap.DebugAllocator(.{}){};
+    defer {
+        const check = debug_allocator.deinit();
+        if (check == .leak) {
+            std.log.err("Memory leak detected!", .{});
+        }
+    }
+    const allocator = debug_allocator.allocator();
+    // const allocator = std.heap.page_allocator;
 
     var io_impl = std.Io.Threaded.init(allocator, .{});
     defer io_impl.deinit();
