@@ -75,6 +75,7 @@ pub const Tracker = struct {
     }
 
     pub fn flush(self: *Tracker) void {
+		if (self.state.first_input_time == null) return;
         var activity = shared.activity.Activity{
             .time = .{
                 .from = self.state.first_input_time,
