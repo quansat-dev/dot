@@ -38,9 +38,8 @@ pub const DebugReporter = struct {
         switch (event) {
             .key => |e| {
                 std.debug.print(
-                    "key {s} code={d} app={s} id={s}\n",
+                    "key code={d} app={s} id={s}\n",
                     .{
-                        if (e.detail.action == .press) "press" else "release",
                         e.detail.code,
                         app_name,
                         app_id,
@@ -51,7 +50,7 @@ pub const DebugReporter = struct {
                 if (!self.appChanged(app_id)) return;
                 self.rememberApp(app_id);
                 std.debug.print(
-                    "mouse move x={d} y={d} app={s} id={s}\n",
+                    "mouse x={d} y={d} app={s} id={s}\n",
                     .{ e.detail.x, e.detail.y, app_name, app_id },
                 );
             },

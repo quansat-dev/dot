@@ -63,15 +63,15 @@ pub const Tracker = struct {
 
             if (next_index) |index| {
                 const bucket = &self.buckets[index];
-				bucket.used = true;
-				bucket.app = a.*;
+                bucket.used = true;
+                bucket.app = a.*;
                 return bucket;
             }
         }
 
         const other_bucket = &self.buckets[shared.activity.max_app_buckets];
-		other_bucket.used = true;
-		return other_bucket;
+        other_bucket.used = true;
+        return other_bucket;
     }
 
     pub fn flush(self: *Tracker) void {
@@ -99,7 +99,8 @@ fn onEvent(ctx: ?*anyopaque, event: shared.event.Event) void {
     const meta = event.meta();
 
     _ = self.state.record(meta.time);
-    if (event.asKeyPress()) |k| {
+    const keyboard_event: ?shared.event.KeyboardEvent = event.as(.key);
+    if (keyboard_event) |k| {
         const code = k.detail.code;
         if (code >= 256) {
             // TODO: log?

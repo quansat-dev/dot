@@ -154,27 +154,25 @@ fn onRecord(closure: x11.c.XPointer, raw: [*c]x11.c.XRecordInterceptData) callco
     const x11_event: *const x11.c.xEvent = @ptrCast(@alignCast(bytes.ptr));
 
     const event = switch (x11_event.u.u.type) {
-        x11.constants.key_press, x11.constants.key_release => shared.event.Event{
+        x11.constants.key_press => shared.event.Event{
             .key = .{
                 .meta = .{
                     .app = ctx.apps.active(ctx.connection.control, ctx.atoms) catch null,
                     .time = shared.time.Timestamp.now(ctx.io),
                 },
                 .detail = .{
-                    .action = if (x11_event.u.u.type == x11.constants.key_press) .press else .release,
                     .code = @intCast(x11_event.u.u.detail),
                     // there is more data via .u.u.keyButtonPointer, but we don't need them for now
                 },
             },
         },
-        x11.constants.button_press, x11.constants.button_release => shared.event.Event{
+        x11.constants.button_press => shared.event.Event{
             .click = .{
                 .meta = .{
                     .app = ctx.apps.active(ctx.connection.control, ctx.atoms) catch null,
                     .time = shared.time.Timestamp.now(ctx.io),
                 },
                 .detail = .{
-                    .action = if (x11_event.u.u.type == x11.constants.button_press) .press else .release,
                     .button = @intCast(x11_event.u.u.detail),
                     .x = @intCast(x11_event.u.keyButtonPointer.rootX),
                     .y = @intCast(x11_event.u.keyButtonPointer.rootY),

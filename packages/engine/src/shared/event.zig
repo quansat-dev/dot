@@ -13,7 +13,6 @@ pub const EventMetadata = struct {
 pub const KeyboardEvent = struct {
     meta: EventMetadata,
     detail: struct {
-        action: enum { press, release },
         code: u32,
     },
 };
@@ -21,7 +20,6 @@ pub const KeyboardEvent = struct {
 pub const PointerClickEvent = struct {
     meta: EventMetadata,
     detail: struct {
-        action: enum { press, release },
         button: u32,
         x: i32,
         y: i32,
@@ -36,6 +34,7 @@ pub const PointerMotionEvent = struct {
     },
 };
 
+pub const EventType = std.meta.Tag(Event);
 pub const Event = union(enum) {
     key: KeyboardEvent,
     click: PointerClickEvent,
@@ -47,10 +46,9 @@ pub const Event = union(enum) {
         };
     }
 
-    pub fn asKeyPress(self: *const Event) ?KeyboardEvent {
+    pub fn as(self: *const Event, comptime event_type: EventType) ?@FieldType(Event, @tagName(event_type)) {
         return switch (self.*) {
-            .key => |k| if (k.detail.action == .press) k else null,
-            else => null,
+            inline else => |e, tag| if (tag == event_type) e else null,
         };
     }
 };
@@ -65,36 +63,34 @@ fn initTestMeta() EventMetadata {
     };
 }
 
-test ".asKeyPress correctly classifies keypress event" {
+test ".as correctly classifies events" {
     const meta = initTestMeta();
 
     var event: Event = .{
         .key = .{
             .meta = meta,
             .detail = .{
-                .action = .press,
                 .code = 30,
             },
         },
     };
-    try std.testing.expectEqual(event.key, event.asKeyPress());
-    event.key.detail.action = .release;
-    try std.testing.expect(event.asKeyPress() == null);
+    try std.testing.expectEqual(event.key, event.as(.key));
+	try std.testing.expectEqual(null, event.as(.click));
+	try std.testing.expectEqual(null, event.as(.motion));
 
     event = .{
         .click = .{
             .meta = meta,
             .detail = .{
-                .action = .release,
                 .button = 0,
                 .x = 0,
                 .y = 0,
             },
         },
     };
-    try std.testing.expect(event.asKeyPress() == null);
-    event.click.detail.action = .press;
-    try std.testing.expect(event.asKeyPress() == null);
+	try std.testing.expectEqual(null, event.as(.key));
+    try std.testing.expectEqual(event.click, event.as(.click));
+	try std.testing.expectEqual(null, event.as(.motion));
 
     event = .{
         .motion = .{
@@ -105,7 +101,9 @@ test ".asKeyPress correctly classifies keypress event" {
             },
         },
     };
-    try std.testing.expect(event.asKeyPress() == null);
+	try std.testing.expectEqual(null, event.as(.key));
+	try std.testing.expectEqual(null, event.as(.click));
+    try std.testing.expectEqual(event.motion, event.as(.motion));
 }
 
 test ".meta correctly returns event metadata" {
@@ -115,7 +113,6 @@ test ".meta correctly returns event metadata" {
         .key = .{
             .meta = meta,
             .detail = .{
-                .action = .press,
                 .code = 30,
             },
         },
@@ -126,7 +123,6 @@ test ".meta correctly returns event metadata" {
         .click = .{
             .meta = meta,
             .detail = .{
-                .action = .release,
                 .button = 0,
                 .x = 0,
                 .y = 0,
