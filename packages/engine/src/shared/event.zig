@@ -2,6 +2,7 @@ const std = @import("std");
 
 const shared = struct {
     pub const app = @import("app.zig");
+    pub const key = @import("key.zig");
     pub const time = @import("time.zig");
 };
 
@@ -13,7 +14,7 @@ pub const EventMetadata = struct {
 pub const KeyboardEvent = struct {
     meta: EventMetadata,
     detail: struct {
-        code: u32,
+        code: shared.key.Code,
     },
 };
 
@@ -70,13 +71,13 @@ test ".as correctly classifies events" {
         .key = .{
             .meta = meta,
             .detail = .{
-                .code = 30,
+                .code = .Escape,
             },
         },
     };
     try std.testing.expectEqual(event.key, event.as(.key));
-	try std.testing.expectEqual(null, event.as(.click));
-	try std.testing.expectEqual(null, event.as(.motion));
+    try std.testing.expectEqual(null, event.as(.click));
+    try std.testing.expectEqual(null, event.as(.motion));
 
     event = .{
         .click = .{
@@ -88,9 +89,9 @@ test ".as correctly classifies events" {
             },
         },
     };
-	try std.testing.expectEqual(null, event.as(.key));
+    try std.testing.expectEqual(null, event.as(.key));
     try std.testing.expectEqual(event.click, event.as(.click));
-	try std.testing.expectEqual(null, event.as(.motion));
+    try std.testing.expectEqual(null, event.as(.motion));
 
     event = .{
         .motion = .{
@@ -101,8 +102,8 @@ test ".as correctly classifies events" {
             },
         },
     };
-	try std.testing.expectEqual(null, event.as(.key));
-	try std.testing.expectEqual(null, event.as(.click));
+    try std.testing.expectEqual(null, event.as(.key));
+    try std.testing.expectEqual(null, event.as(.click));
     try std.testing.expectEqual(event.motion, event.as(.motion));
 }
 
@@ -113,7 +114,7 @@ test ".meta correctly returns event metadata" {
         .key = .{
             .meta = meta,
             .detail = .{
-                .code = 30,
+                .code = .Escape,
             },
         },
     };

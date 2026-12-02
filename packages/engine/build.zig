@@ -41,6 +41,16 @@ pub fn build(b: *std.Build) void {
         b.path("src/platform/linux/backends/x11/root.zig")
     else
         std.debug.panic("unsupported backend: {s}", .{backend_name});
+
+    const keymap_table_mod = b.createModule(.{
+        .root_source_file = b.path("src/platform/linux/backends/x11/keymap_table.zig"),
+        .target = target,
+        .optimize = optimize,
+        .imports = &.{
+            .{ .name = "shared", .module = shared_mod },
+        },
+    });
+
     const backend_mod = b.createModule(.{
         .root_source_file = backend_root,
         .target = target,
@@ -67,6 +77,7 @@ pub fn build(b: *std.Build) void {
             },
         });
         backend_mod.addImport("x11_c", x11_c.mod);
+        backend_mod.addImport("keymap_table", keymap_table_mod);
     }
 
     const platform_mod = b.createModule(.{
@@ -136,10 +147,27 @@ pub fn build(b: *std.Build) void {
     })).step);
     test_step.dependOn(&b.addRunArtifact(b.addTest(.{
         .root_module = b.createModule(.{
+            .root_source_file = b.path("src/shared/key.zig"),
+            .target = target,
+            .optimize = optimize,
+        }),
+    })).step);
+    test_step.dependOn(&b.addRunArtifact(b.addTest(.{
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("src/shared/activity.zig"),
+            .target = target,
+            .optimize = optimize,
+        }),
+    })).step);
+    test_step.dependOn(&b.addRunArtifact(b.addTest(.{
+        .root_module = b.createModule(.{
             .root_source_file = b.path("src/shared/event.zig"),
             .target = target,
             .optimize = optimize,
         }),
+    })).step);
+    test_step.dependOn(&b.addRunArtifact(b.addTest(.{
+        .root_module = keymap_table_mod,
     })).step);
     test_step.dependOn(&b.addRunArtifact(b.addTest(.{
         .root_module = b.createModule(.{

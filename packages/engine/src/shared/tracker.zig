@@ -101,13 +101,8 @@ fn onEvent(ctx: ?*anyopaque, event: shared.event.Event) void {
     _ = self.state.record(meta.time);
     const keyboard_event: ?shared.event.KeyboardEvent = event.as(.key);
     if (keyboard_event) |k| {
-        const code = k.detail.code;
-        if (code >= 256) {
-            // TODO: log?
-            return;
-        }
         const bucket = self.upsertBucket(if (meta.app) |app| &app else null);
-        bucket.record(code);
+        bucket.record(k.detail.code);
     }
     self.reporter.on_event(self.reporter.context, event);
 }

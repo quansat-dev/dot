@@ -5,6 +5,7 @@ const shared = struct {
     pub const app = @import("app.zig");
     pub const activity = @import("activity.zig");
     pub const event = @import("event.zig");
+    pub const key = @import("key.zig");
 };
 
 pub const Reporter = struct {
@@ -38,9 +39,9 @@ pub const DebugReporter = struct {
         switch (event) {
             .key => |e| {
                 std.debug.print(
-                    "key code={d} app={s} id={s}\n",
+                    "key code={s} app={s} id={s}\n",
                     .{
-                        e.detail.code,
+                        e.detail.code.name(),
                         app_name,
                         app_id,
                     },
@@ -81,9 +82,10 @@ pub const DebugReporter = struct {
         for (activity.keys.buckets[0..activity.keys.len]) |*bucket| {
             const name = if (bucket.app) |app| app.name.slice() else shared.app.unknown_app_string;
             std.debug.print("  - App \"{s}\":\n", .{name});
-            for (bucket.counts, 0..) |count, code| {
+            for (std.enums.values(shared.key.Code)) |code| {
+                const count = bucket.counts.getPtrConst(code).*;
                 if (count == 0) continue;
-                std.debug.print("    - Code \"{d}\" pressed {d} times\n", .{ code, count });
+                std.debug.print("    - Code \"{s}\" pressed {d} times\n", .{ code.name(), count });
             }
         }
     }

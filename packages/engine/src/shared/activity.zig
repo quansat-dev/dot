@@ -1,8 +1,8 @@
 const std = @import("std");
 
-const platform = @import("platform");
 const shared = struct {
     pub const app = @import("app.zig");
+    pub const key = @import("key.zig");
     pub const time = @import("time.zig");
 };
 
@@ -12,19 +12,21 @@ const shared = struct {
 pub const max_app_buckets = 32;
 pub const default_idle_timeout_ns: i96 = 3_000_000_000; // 5 seconds
 
+pub const KeyCounts = std.enums.EnumArray(shared.key.Code, u32);
+
 pub const KeyBucket = struct {
     used: bool = false,
     app: ?shared.app.App = null,
-    counts: [256]u32 = @splat(0),
+    counts: KeyCounts = KeyCounts.initFill(0),
 
     pub fn reset(self: *KeyBucket) void {
         self.used = false;
         self.app = null;
-        self.counts = @splat(0);
+        self.counts = KeyCounts.initFill(0);
     }
 
-    pub fn record(self: *KeyBucket, code: u32) void {
-        self.counts[@intCast(code)] += 1;
+    pub fn record(self: *KeyBucket, code: shared.key.Code) void {
+        self.counts.getPtr(code).* +|= 1;
     }
 };
 
@@ -38,3 +40,29 @@ pub const Activity = struct {
         to: ?shared.time.Timestamp = null,
     },
 };
+
+test "KeyBucket records counts per code" {
+    var bucket = KeyBucket{};
+
+    bucket.record(.KeyA);
+    bucket.record(.KeyA);
+    bucket.record(.Unidentified);
+
+    try std.testing.expectEqual(@as(u32, 2), bucket.counts.get(.KeyA));
+    try std.testing.expectEqual(@as(u32, 1), bucket.counts.get(.Unidentified));
+    try std.testing.expectEqual(@as(u32, 0), bucket.counts.get(.KeyB));
+}
+
+test "KeyBucket reset clears counts" {
+    var bucket = KeyBucket{ .used = true };
+    bucket.record(.Numpad1);
+
+    bucket.reset();
+
+    try std.testing.expect(!bucket.used);
+    try std.testing.expectEqual(@as(u32, 0), bucket.counts.get(.Numpad1));
+}
+
+test "KeyCounts covers every code" {
+    try std.testing.expectEqual(std.enums.values(shared.key.Code).len, KeyCounts.len);
+}

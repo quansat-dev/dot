@@ -9,6 +9,7 @@ const x11 = struct {
     pub const apps = @import("apps.zig");
     pub const connection = @import("connection.zig");
     pub const constants = @import("constants.zig");
+    pub const keymap = @import("keymap.zig");
     pub const property = @import("property.zig");
 };
 const platform = struct {
@@ -21,6 +22,7 @@ pub const Backend = struct {
     connection: x11.connection.Connection,
     atoms: x11.atoms.Atoms,
     apps: x11.apps.AppLookup,
+    keymap: x11.keymap.Keymap,
     tick: *platform.syspoll.Timer,
     shutdown: ?*platform.syspoll.Shutdown,
     sink: platform.contract.Sink,
@@ -35,11 +37,14 @@ pub const Backend = struct {
         var apps = x11.apps.AppLookup.init(options.allocator);
         errdefer apps.deinit();
 
+        const keymap = x11.keymap.Keymap.init(connection.control);
+
         return .{
             .io = options.io,
             .connection = connection,
             .apps = apps,
             .atoms = atoms,
+            .keymap = keymap,
             .shutdown = options.shutdown,
             .tick = options.tick,
             .sink = options.sink,
@@ -161,7 +166,7 @@ fn onRecord(closure: x11.c.XPointer, raw: [*c]x11.c.XRecordInterceptData) callco
                     .time = shared.time.Timestamp.now(ctx.io),
                 },
                 .detail = .{
-                    .code = @intCast(x11_event.u.u.detail),
+                    .code = ctx.keymap.get(@intCast(x11_event.u.u.detail)),
                     // there is more data via .u.u.keyButtonPointer, but we don't need them for now
                 },
             },

@@ -1,0 +1,113 @@
+//! XKB-backed mapping from X11 keycodes to W3C codes.
+//!
+//! The map is built once at startup from the server's keyboard description.
+//! XKB key names identify physical key positions, so ordinary layout switches
+//! (US, AZERTY, QWERTZ, ...) do not change the result.
+
+const std = @import("std");
+
+const shared = @import("shared");
+const x11 = struct {
+    pub const c = @import("x11_c");
+    pub const table = @import("keymap_table");
+};
+
+pub const Keymap = struct {
+    codes: [256]shared.key.Code = @splat(.Unidentified),
+
+    /// Builds a keycode map from the XKB description on `display`.
+    ///
+    /// If XKB introspection fails, falls back to the static evdev/X11 table.
+    pub fn init(display: *x11.c.Display) Keymap {
+        var keymap = Keymap{};
+
+        const desc = x11.c.XkbGetKeyboard(
+            display,
+            x11.c.XkbGBN_KeyNamesMask | x11.c.XkbGBN_ClientSymbolsMask,
+            x11.c.XkbUseCoreKbd,
+        ) orelse {
+            // std.debug.print("x11: XKB keyboard description unavailable; using static fallback\n", .{});
+            // TODO: add to a centralised logger?
+            keymap.loadFallback();
+            return keymap;
+        };
+        defer x11.c.XkbFreeKeyboard(desc, 0, x11.c.True);
+
+        keymap.loadFromXkb(desc);
+        return keymap;
+    }
+
+    fn loadFallback(self: *Keymap) void {
+        for (&self.codes, 0..) |*code, keycode| {
+            code.* = x11.table.fromX11Keycode(@intCast(keycode));
+        }
+    }
+
+    fn loadFromXkb(self: *Keymap, desc: *x11.c.XkbDescRec) void {
+        const keys_ptr = if (desc.names) |n| n[0].keys else null;
+        if (keys_ptr == null) {
+            // std.debug.print("x11: XKB key names unavailable; using static fallback\n", .{});
+            // TODO: add to a centralised logger?
+            self.loadFallback();
+            return;
+        }
+
+        const min_keycode: usize = desc.min_key_code;
+        const max_keycode: usize = desc.max_key_code;
+        var unmapped: [256]u8 = undefined;
+        var unmapped_len: usize = 0;
+
+        var keycode = min_keycode;
+        while (keycode <= max_keycode) : (keycode += 1) {
+            if (keycode >= self.codes.len) break;
+
+            const raw_name: []const u8 = @ptrCast(keys_ptr[keycode].name[0..]);
+            const name = std.mem.sliceTo(raw_name, 0);
+            const trimmed = std.mem.trim(u8, name, " ");
+            if (trimmed.len == 0) continue;
+
+            var code = x11.table.fromXkbName(trimmed);
+            if (code == .Unidentified) {
+                if (firstKeysym(desc, keycode)) |keysym| {
+                    code = x11.table.fromMediaKeysym(keysym);
+                }
+            }
+
+            self.codes[keycode] = code;
+            if (code == .Unidentified and unmapped_len < unmapped.len) {
+                unmapped[unmapped_len] = @intCast(keycode);
+                unmapped_len += 1;
+            }
+        }
+
+        // TODO: add to a centralised logger?
+        // if (unmapped_len > 0) {
+        //     std.debug.print("x11: {d} unmapped keycodes:", .{unmapped_len});
+        //     for (unmapped[0..unmapped_len]) |keycode_id| {
+        //         std.debug.print(" {d}", .{keycode_id});
+        //     }
+        //     std.debug.print("\n", .{});
+        // }
+    }
+
+    pub fn get(self: *const Keymap, keycode: u8) shared.key.Code {
+        if (keycode >= 256) return .Unidentified;
+        return self.codes[keycode];
+    }
+};
+
+/// Returns the first-level keysym for `keycode`, if available.
+fn firstKeysym(desc: *const x11.c.XkbDescRec, keycode: usize) ?u32 {
+    const map_ptr = desc.map;
+    if (map_ptr == null) return null;
+    const map = &map_ptr[0];
+
+    const key_sym_map = map.key_sym_map;
+    const syms = map.syms;
+    if (key_sym_map == null or syms == null) return null;
+
+    const sym_map = key_sym_map[keycode];
+    const offset: usize = sym_map.offset;
+    if (offset >= @as(usize, @intCast(map.num_syms))) return null;
+    return @intCast(syms[offset]);
+}
