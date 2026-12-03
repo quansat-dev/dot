@@ -12,9 +12,16 @@ pub fn register(init_options: zli.InitOptions) !*zli.Command {
     }, run);
 
     try command.addFlag(.{
+        .name = "detach",
+        .shortcut = "d",
+        .description = "Run as a background daemon",
+        .type = .Bool,
+        .default_value = .{ .Bool = false },
+    });
+    try command.addFlag(.{
         .name = "replace",
         .shortcut = "r",
-        .description = "If a dot engine is already running, replace with this new one",
+        .description = "Replace a running daemon. Otherwise fail if there is already one",
         .type = .Bool,
         .default_value = .{ .Bool = false },
     });

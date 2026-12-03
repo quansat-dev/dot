@@ -16,7 +16,7 @@ pub fn build(init_options: zli.InitOptions) !*zli.Command {
     try root.addFlag(.{
         .name = "config",
         .shortcut = "c",
-        .description = "Path to a custom config file",
+        .description = "Run the program with this config",
         .type = .String,
         .default_value = .{ .String = "~/.config/dot/init.lua" },
         .persistent = true,
