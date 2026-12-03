@@ -6,55 +6,59 @@ const shared = struct {
     pub const time = @import("time.zig");
 };
 
-pub const EventMetadata = struct {
-    app: ?shared.app.App,
-    time: shared.time.Timestamp,
-};
-
-pub const KeyboardEvent = struct {
-    meta: EventMetadata,
-    detail: struct {
-        code: shared.key.Code,
-    },
-};
-
-pub const PointerClickEvent = struct {
-    meta: EventMetadata,
-    detail: struct {
-        button: u32,
-        x: i32,
-        y: i32,
-    },
-};
-
-pub const PointerMotionEvent = struct {
-    meta: EventMetadata,
-    detail: struct {
-        x: i32,
-        y: i32,
-    },
-};
-
-pub const EventType = std.meta.Tag(Event);
 pub const Event = union(enum) {
+    pub const Type = std.meta.Tag(Event);
+    pub const Metadata = struct {
+        app: ?shared.app.App,
+        time: shared.time.Timestamp,
+    };
+
+    pub const KeyboardEvent = struct {
+        meta: Metadata,
+        detail: struct {
+            code: shared.key.Code,
+        },
+    };
+
+    pub const PointerClickEvent = struct {
+        meta: Metadata,
+        detail: struct {
+            button: u32,
+            x: i32,
+            y: i32,
+        },
+    };
+
+    pub const PointerMotionEvent = struct {
+        meta: Metadata,
+        detail: struct {
+            x: i32,
+            y: i32,
+        },
+    };
+
     key: KeyboardEvent,
     click: PointerClickEvent,
     motion: PointerMotionEvent,
 
-    pub fn meta(self: *const Event) EventMetadata {
+    pub fn meta(self: *const Event) Metadata {
         return switch (self.*) {
             inline else => |e| e.meta,
         };
     }
 
-    pub fn as(self: *const Event, comptime event_type: EventType) ?@FieldType(Event, @tagName(event_type)) {
+    pub fn as(self: *const Event, comptime event_type: Type) ?@FieldType(Event, @tagName(event_type)) {
         return switch (self.*) {
             inline else => |e, tag| if (tag == event_type) e else null,
         };
     }
 };
 
-fn initTestMeta() EventMetadata {
+// ==================
+// TESTS
+// ==================
+
+fn initTestMeta() Event.Metadata {
     var io_impl = std.Io.Threaded.init(std.heap.page_allocator, .{});
     defer io_impl.deinit();
     const io = io_impl.io();

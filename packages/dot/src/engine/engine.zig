@@ -125,7 +125,7 @@ fn onEvent(ctx: ?*anyopaque, event: shared.event.Event) void {
     const meta = event.meta();
 
     _ = engine.state.record(meta.time);
-    const keyboard_event: ?shared.event.KeyboardEvent = event.as(.key);
+    const keyboard_event: ?shared.event.Event.KeyboardEvent = event.as(.key);
     if (keyboard_event) |k| {
         const bucket = engine.upsertBucket(if (meta.app) |app| &app else null);
         bucket.record(k.detail.code);
