@@ -83,7 +83,8 @@ test "Timestamp.now reads real and awake clocks" {
 
 test ".iso can write correct string" {
     const t = Timestamp.at(0);
-    try std.testing.expectEqualStrings("1970-01-01T00:00:00.000Z", t.iso());
+    const iso = t.iso();
+    try std.testing.expectEqualStrings("1970-01-01T00:00:00.000Z", &iso);
 }
 
 // TODO: implement unit test cases for .iso method that fails at print step
