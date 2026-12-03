@@ -10,7 +10,8 @@ const shared = struct {
 // may be we can allow configurable soft limits later, but how?
 // Also, consider whether ArrayList is necessary
 pub const max_app_buckets = 32;
-pub const default_idle_timeout_ns: i96 = 3_000_000_000; // 5 seconds
+pub const default_idle_timeout_ns: u32 = 3_000_000_000; // 5 seconds
+pub const max_idle_timeout_ns: u32 = 20_000_00_000; // 20 seconds
 
 pub const KeyCounts = std.enums.EnumArray(shared.key.Code, u32);
 

@@ -35,12 +35,14 @@ fn run(ctx: zli.CommandContext) !void {
     const allocator = debug_allocator.allocator();
     // const allocator = std.heap.page_allocator;
 
-    var logger = lib.engine.logger.DebugLogger.init();
-
+    const logger = lib.engine.logger.Logger.init(.{
+        .writer = ctx.writer,
+        .level = .debug,
+    });
     var engine = try lib.engine.Engine.init(.{
         .allocator = allocator,
         .io = ctx.io,
-        .logger = logger.logger(),
+        .logger = &logger,
     });
     defer engine.deinit();
 
