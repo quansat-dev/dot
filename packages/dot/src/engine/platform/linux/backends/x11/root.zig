@@ -204,3 +204,10 @@ fn onRecord(closure: x11.c.XPointer, raw: [*c]x11.c.XRecordInterceptData) callco
         sink.on_event(sink.context, event);
     }
 }
+
+test {
+    std.testing.refAllDecls(@This());
+    // keymap_table.zig lives behind a private nested namespace, so reference it
+    // explicitly to pull its test blocks into this module's test binary.
+    std.testing.refAllDecls(@import("keymap_table.zig"));
+}

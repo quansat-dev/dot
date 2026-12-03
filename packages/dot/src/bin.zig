@@ -25,3 +25,7 @@ pub fn main(init: std.process.Init) !void {
     root.runAndExit(&argsIter, .{});
     // Or pass data with: root.runAndExit(&argsIter, .{ .data = &my_data });
 }
+
+test {
+    std.testing.refAllDecls(@import("cli/root.zig"));
+}

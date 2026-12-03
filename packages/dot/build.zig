@@ -1,10 +1,70 @@
 const std = @import("std");
 const Translator = @import("translate_c").Translator;
 
+const Modules = struct {
+    shared: *std.Build.Module,
+    syspoll: *std.Build.Module,
+    backend_contract: *std.Build.Module,
+    backend: *std.Build.Module,
+    platform: *std.Build.Module,
+    engine: *std.Build.Module,
+    bin: *std.Build.Module,
+};
+
 pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
+    const backend_name = b.option([]const u8, "backend", "Input backend") orelse "x11";
 
+    const mods = createModules(b, target, optimize, backend_name);
+
+    // ========================================================
+    // entry CLI wiring
+    // ========================================================
+    const exe = b.addExecutable(.{
+        .name = "dot",
+        .root_module = mods.bin,
+    });
+    b.installArtifact(exe);
+
+    // ========================================================
+    // build test
+    // ========================================================
+    // Every module in the graph is also a test root. This keeps tests on the
+    // same imports and settings as the executable, and lets Zig handle file
+    // ownership without creating per-file module conflicts.
+    const test_step = b.step("test", "Run tests");
+    const test_modules = .{
+        .{ "shared", mods.shared },
+        .{ "syspoll", mods.syspoll },
+        .{ "backend-contract", mods.backend_contract },
+        .{ "backend", mods.backend },
+        .{ "platform", mods.platform },
+        .{ "engine", mods.engine },
+        .{ "bin", mods.bin },
+    };
+    inline for (test_modules) |entry| {
+        const test_compile = b.addTest(.{
+            .name = "test-" ++ entry[0],
+            .root_module = entry[1],
+        });
+        test_step.dependOn(&b.addRunArtifact(test_compile).step);
+    }
+
+    // ========================================================
+    // build run
+    // ========================================================
+    const run = b.addRunArtifact(exe);
+    run.addPassthruArgs();
+    b.step("run", "Run dot").dependOn(&run.step);
+}
+
+fn createModules(
+    b: *std.Build,
+    target: std.Build.ResolvedTarget,
+    optimize: std.builtin.Optimize,
+    backend_name: []const u8,
+) Modules {
     // ========================================================
     // platform-agnostic code via a @import("shared")
     // ========================================================
@@ -22,7 +82,7 @@ pub fn build(b: *std.Build) void {
         .root_source_file = b.path("src/engine/platform/linux/syspoll/root.zig"),
         .target = target,
         .optimize = optimize,
-        .link_libc = true, // the executable does this too, is there nay duplication in final build?
+        .link_libc = true,
     });
 
     const backend_contract_mod = b.createModule(.{
@@ -33,8 +93,6 @@ pub fn build(b: *std.Build) void {
             .{ .name = "shared", .module = shared_mod },
         },
     });
-
-    const backend_name = b.option([]const u8, "backend", "Input backend") orelse "x11";
 
     const is_x11 = std.mem.eql(u8, backend_name, "x11");
     const backend_root = if (is_x11)
@@ -74,7 +132,6 @@ pub fn build(b: *std.Build) void {
         .target = target,
         .optimize = optimize,
         .imports = &.{
-            // .{ .name = "backend_contract", .module = backend_contract_mod },
             .{ .name = "shared", .module = shared_mod },
             .{ .name = "backend", .module = backend_mod },
             .{ .name = "syspoll", .module = syspoll_mod },
@@ -99,110 +156,26 @@ pub fn build(b: *std.Build) void {
     });
 
     // ========================================================
-    // entry CLI wiring
+    // binary (CLI) top-module wiring
     // ========================================================
-    const exe = b.addExecutable(.{
-        .name = "dot",
-        .root_module = b.createModule(.{
-            .root_source_file = b.path("src/main.zig"),
-            .target = target,
-            .optimize = optimize,
-            .imports = &.{
-                .{ .name = "engine", .module = engine_mod },
-            },
-        }),
+    const zli_dep = b.dependency("zli", .{ .target = target, .optimize = optimize });
+    const bin_mod = b.createModule(.{
+        .root_source_file = b.path("src/bin.zig"),
+        .target = target,
+        .optimize = optimize,
+        .imports = &.{
+            .{ .name = "engine", .module = engine_mod },
+            .{ .name = "zli", .module = zli_dep.module("zli") },
+        },
     });
 
-    const zli_dep = b.dependency("zli", .{ .target = target, .optimize = optimize });
-    exe.root_module.addImport("zli", zli_dep.module("zli"));
-
-    b.installArtifact(exe);
-
-    // FIXME: correctly set up testing, ideally should auto-detect test(-able) files
-    // or at the very least inherit from the build setup
-
-    // ========================================================
-    // build test
-    // ========================================================
-    // const test_step = b.step("test", "Run tests");
-    // test_step.dependOn(&b.addRunArtifact(b.addTest(.{
-    //     .root_module = b.createModule(.{
-    //         .root_source_file = b.path("src/engine/platform/linux/syspoll/timer.zig"),
-    //         .target = target,
-    //         .optimize = optimize,
-    //     }),
-    // })).step);
-    // test_step.dependOn(&b.addRunArtifact(b.addTest(.{
-    //     .root_module = b.createModule(.{
-    //         .root_source_file = b.path("src/engine/platform/linux/syspoll/shutdown.zig"),
-    //         .target = target,
-    //         .optimize = optimize,
-    //         .link_libc = true,
-    //     }),
-    // })).step);
-    // test_step.dependOn(&b.addRunArtifact(b.addTest(.{
-    //     .root_module = b.createModule(.{
-    //         .root_source_file = b.path("src/engine/shared/time.zig"),
-    //         .target = target,
-    //         .optimize = optimize,
-    //     }),
-    // })).step);
-    // test_step.dependOn(&b.addRunArtifact(b.addTest(.{
-    //     .root_module = b.createModule(.{
-    //         .root_source_file = b.path("src/engine/shared/state.zig"),
-    //         .target = target,
-    //         .optimize = optimize,
-    //         .imports = &.{
-    //             .{ .name = "shared", .module = shared_mod },
-    //         },
-    //     }),
-    // })).step);
-    // test_step.dependOn(&b.addRunArtifact(b.addTest(.{
-    //     .root_module = b.createModule(.{
-    //         .root_source_file = b.path("src/engine/shared/app.zig"),
-    //         .target = target,
-    //         .optimize = optimize,
-    //     }),
-    // })).step);
-    // test_step.dependOn(&b.addRunArtifact(b.addTest(.{
-    //     .root_module = b.createModule(.{
-    //         .root_source_file = b.path("src/engine/shared/activity.zig"),
-    //         .target = target,
-    //         .optimize = optimize,
-    //         .imports = &.{
-    //             .{ .name = "shared", .module = shared_mod },
-    //         },
-    //     }),
-    // })).step);
-    // test_step.dependOn(&b.addRunArtifact(b.addTest(.{
-    //     .root_module = b.createModule(.{
-    //         .root_source_file = b.path("src/engine/shared/event/root.zig"),
-    //         .target = target,
-    //         .optimize = optimize,
-    //         .imports = &.{
-    //             .{ .name = "shared", .module = shared_mod },
-    //         },
-    //     }),
-    // })).step);
-    // test_step.dependOn(&b.addRunArtifact(b.addTest(.{
-    //     .root_module = b.createModule(.{
-    //         .root_source_file = b.path("src/engine/shared/event/code.zig"),
-    //         .target = target,
-    //         .optimize = optimize,
-    //     }),
-    // })).step);
-    // test_step.dependOn(&b.addRunArtifact(b.addTest(.{
-    //     .root_module = b.createModule(.{
-    //     .root_source_file = b.path("src/engine/platform/linux/backends/x11/keymap_table.zig"),
-    //     .target = target,
-    //     .optimize = optimize,
-    // }),
-    // })).step);
-
-    // ========================================================
-    // build run
-    // ========================================================
-    const run = b.addRunArtifact(exe);
-    run.addPassthruArgs();
-    b.step("run", "Run dot").dependOn(&run.step);
+    return .{
+        .shared = shared_mod,
+        .syspoll = syspoll_mod,
+        .backend_contract = backend_contract_mod,
+        .backend = backend_mod,
+        .platform = platform_mod,
+        .engine = engine_mod,
+        .bin = bin_mod,
+    };
 }

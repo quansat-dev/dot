@@ -3,3 +3,7 @@
 
 pub const Shutdown = @import("./shutdown.zig").Shutdown;
 pub const Timer = @import("./timer.zig").Timer;
+
+test {
+    @import("std").testing.refAllDecls(@This());
+}
