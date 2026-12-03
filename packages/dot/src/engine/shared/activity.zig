@@ -32,6 +32,24 @@ pub const KeyBucket = struct {
 };
 
 pub const Activity = struct {
+    /// aggregation over events per activity
+    pub const Aggregation = struct {
+        /// unique number of keys pressed during this window
+        keys: std.EnumSet(shared.key.Code) = .empty,
+        /// total number of keypress during this window
+        pressed: u16 = 0,
+
+        pub fn record(self: *Aggregation, code: shared.key.Code) void {
+            self.keys.insert(code);
+            self.pressed += 1;
+        }
+
+        pub fn reset(self: *Aggregation) void {
+            self.keys = .empty;
+            self.pressed = 0;
+        }
+    };
+
     keys: struct {
         buckets: [max_app_buckets + 1]KeyBucket = undefined,
         len: usize = 0,
@@ -40,6 +58,12 @@ pub const Activity = struct {
         from: ?shared.time.Timestamp = null,
         to: ?shared.time.Timestamp = null,
     },
+
+    pub fn duration(self: *const Activity) u96 {
+        const from = self.time.from orelse return 0;
+        const to = self.time.to orelse return 0;
+        return @intCast(to.wall.raw.toSeconds() - from.wall.raw.toSeconds());
+    }
 };
 
 test "KeyBucket records counts per code" {

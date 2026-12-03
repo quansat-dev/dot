@@ -24,6 +24,7 @@ pub const Engine = struct {
     // tracking state
     // ==================
     state: shared.state.State,
+    aggregation: shared.activity.Activity.Aggregation = .{},
     buckets: [shared.activity.max_app_buckets + 1]shared.activity.KeyBucket,
 
     pub fn init(options: InitOptions) !Engine {
@@ -80,8 +81,9 @@ pub const Engine = struct {
             bucket.reset();
         }
 
+        self.options.logger.activity(&activity, &self.aggregation) catch {};
         self.state.reset();
-        self.options.logger.activity(&activity) catch {};
+        self.aggregation.reset();
     }
 
     fn upsertBucket(self: *Engine, app: ?*const shared.app.App) *shared.activity.KeyBucket {
@@ -123,6 +125,7 @@ fn onEvent(ctx: ?*anyopaque, event: shared.event.Event) void {
     if (keyboard_event) |k| {
         const bucket = engine.upsertBucket(if (meta.app) |app| &app else null);
         bucket.record(k.detail.code);
+        engine.aggregation.record(k.detail.code);
     }
     engine.options.logger.event(&event) catch {};
 }

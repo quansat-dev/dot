@@ -85,34 +85,19 @@ pub const Logger = struct {
         }
     }
 
-    pub fn activity(self: *const Logger, a: *const shared.activity.Activity) !void {
+    pub fn activity(
+        self: *const Logger,
+        a: *const shared.activity.Activity,
+        agg: *const shared.activity.Activity.Aggregation,
+    ) !void {
         if (!self.level.includes(.info)) return;
-
-        var num_keys: std.EnumSet(shared.key.Code) = .empty;
-        var num_pressed: u32 = 0;
-        for (a.keys.buckets[0..a.keys.len]) |*bucket| {
-            // TODO: anyway to speed up this loop?
-            for (std.enums.values(shared.key.Code)) |code| {
-                const count = bucket.counts.getPtrConst(code).*;
-                if (count > 0) {
-                    num_pressed += count;
-                    num_keys.insert(code);
-                }
-            }
-        }
-
-        const sec: u96 = blk: {
-            const from = a.time.from orelse break :blk 0;
-            const to = a.time.to orelse break :blk 0;
-            break :blk @intCast(to.wall.raw.toSeconds() - from.wall.raw.toSeconds());
-        };
 
         try self.writer.print("[activity@{s}] {d} presses over {d} unique keys across {d} apps in {d} seconds\n", .{
             if (a.time.to) |t| t.iso() else shared.time.Timestamp.invalid_str.*,
-            num_pressed,
-            num_keys.count(),
+            agg.pressed,
+            agg.keys.count(),
             a.keys.len,
-            sec,
+            a.duration(),
         });
         try self.writer.flush();
     }
