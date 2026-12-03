@@ -11,9 +11,9 @@ const shared = struct {
 /// Centralised logger
 pub const Logger = struct {
     pub const Level = enum {
-        info,
-        warn,
         @"error",
+        warn,
+        info,
         debug,
 
         pub fn includes(self: *const Level, level: Level) bool {
@@ -112,7 +112,7 @@ pub const Logger = struct {
             num_pressed,
             num_keys.count(),
             a.keys.len,
-            sec
+            sec,
         });
         try self.writer.flush();
     }
