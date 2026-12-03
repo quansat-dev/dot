@@ -14,34 +14,34 @@ pub const Engine = struct {
         /// how long since the last input to go idle, in seconds
         timeout: u8 = defeault_timeout,
         /// logger
-        logger: *const shared.logger.Logger,
+        logger: *const shared.Logger,
     };
 
     // ==================
     // logic components
     // ==================
     options: InitOptions,
-    backend: platform.backend.Backend,
+    backend: platform.Backend,
 
     // ==================
     // tracking state
     // ==================
-    state: shared.state.State,
-    aggregation: shared.activity.Activity.Aggregation = .{},
-    buckets: [shared.activity.Activity.max_app_buckets + 1]shared.activity.Activity.AppBucket,
+    state: shared.State,
+    aggregation: shared.Activity.Aggregation = .{},
+    buckets: [shared.Activity.max_app_buckets + 1]shared.Activity.AppBucket,
 
     pub fn init(options: InitOptions) !Engine {
         if (options.timeout > max_timeout) return error.EngineTimeoutTooLong;
         return .{
             // init components
             .options = options,
-            .backend = try platform.backend.Backend.init(.{
+            .backend = try platform.Backend.init(.{
                 .allocator = options.allocator,
                 .io = options.io,
             }),
 
             // init data
-            .state = shared.state.State.init(),
+            .state = shared.State.init(),
             .buckets = @splat(.{}),
         };
     }
@@ -71,14 +71,14 @@ pub const Engine = struct {
 
     fn flush(self: *Engine) void {
         if (self.state.first_input_time == null) return;
-        var activity = shared.activity.Activity{
+        var activity = shared.Activity{
             .time = .{
                 .from = self.state.first_input_time,
                 .to = self.state.last_input_time,
             },
         };
 
-        for (self.buckets[0 .. shared.activity.Activity.max_app_buckets + 1]) |*bucket| {
+        for (self.buckets[0 .. shared.Activity.max_app_buckets + 1]) |*bucket| {
             if (!bucket.used) continue;
             activity.keys.buckets[@intCast(activity.keys.len)] = bucket.*;
             activity.keys.len += 1;
@@ -90,12 +90,12 @@ pub const Engine = struct {
         self.aggregation.reset();
     }
 
-    fn upsertBucket(self: *Engine, app: ?*const shared.app.App) *shared.activity.Activity.AppBucket {
+    fn upsertBucket(self: *Engine, app: ?*const shared.App) *shared.Activity.AppBucket {
         var next_index: ?usize = null;
 
         if (app) |a| {
             const target_app_id = a.id.slice();
-            for (self.buckets[0..shared.activity.Activity.max_app_buckets], 0..) |*bucket, index| {
+            for (self.buckets[0..shared.Activity.max_app_buckets], 0..) |*bucket, index| {
                 if (!bucket.used) {
                     next_index = index;
                     break;
@@ -114,18 +114,18 @@ pub const Engine = struct {
             }
         }
 
-        const other_bucket = &self.buckets[shared.activity.Activity.max_app_buckets];
+        const other_bucket = &self.buckets[shared.Activity.max_app_buckets];
         other_bucket.used = true;
         return other_bucket;
     }
 };
 
-fn onEvent(ctx: ?*anyopaque, event: shared.event.Event) void {
+fn onEvent(ctx: ?*anyopaque, event: shared.Event) void {
     const engine: *Engine = @ptrCast(@alignCast(ctx.?));
     const meta = event.meta();
 
     _ = engine.state.record(meta.time);
-    const keyboard_event: ?shared.event.Event.KeyboardEvent = event.as(.key);
+    const keyboard_event: ?shared.Event.KeyboardEvent = event.as(.key);
     if (keyboard_event) |k| {
         const bucket = engine.upsertBucket(if (meta.app) |app| &app else null);
         bucket.record(k.detail.code);
@@ -136,7 +136,7 @@ fn onEvent(ctx: ?*anyopaque, event: shared.event.Event) void {
 
 fn onTick(ctx: ?*anyopaque) void {
     const engine: *Engine = @ptrCast(@alignCast(ctx.?));
-    const now = shared.time.Timestamp.now(engine.options.io);
+    const now = shared.Timestamp.now(engine.options.io);
     switch (engine.state.tick(now, engine.options.timeout)) {
         .deactivate => engine.flush(),
         else => {},

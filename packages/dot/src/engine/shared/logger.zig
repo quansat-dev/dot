@@ -1,12 +1,5 @@
 const std = @import("std");
-
-const shared = struct {
-    pub const app = @import("app.zig");
-    pub const activity = @import("activity.zig");
-    pub const event = @import("event.zig");
-    pub const key = @import("key.zig");
-    pub const time = @import("time.zig");
-};
+const shared = @import("shared");
 
 /// Centralised logger
 pub const Logger = struct {
@@ -42,16 +35,16 @@ pub const Logger = struct {
         try self.writer.flush();
     }
 
-    pub fn tick(self: *const Logger, now: *const shared.time.Timestamp) !void {
+    pub fn tick(self: *const Logger, now: *const shared.Timestamp) !void {
         if (!self.level.includes(.debug)) return;
         try self.writer.print("[tick@{s}]\n", .{now.iso()});
         try self.writer.flush();
     }
 
-    pub fn event(self: *const Logger, e: *const shared.event.Event) !void {
+    pub fn event(self: *const Logger, e: *const shared.Event) !void {
         if (!self.level.includes(.debug)) return;
         const meta = e.meta();
-        const app = meta.app orelse shared.app.App.init();
+        const app = meta.app orelse shared.App.init();
         const time = meta.time.iso();
         const app_id = app.id.slice();
         const app_name = app.name.slice();
@@ -87,13 +80,13 @@ pub const Logger = struct {
 
     pub fn activity(
         self: *const Logger,
-        a: *const shared.activity.Activity,
-        agg: *const shared.activity.Activity.Aggregation,
+        a: *const shared.Activity,
+        agg: *const shared.Activity.Aggregation,
     ) !void {
         if (!self.level.includes(.info)) return;
 
         try self.writer.print("[activity@{s}] {d} presses over {d} unique keys across {d} apps in {d} seconds\n", .{
-            if (a.time.to) |t| t.iso() else shared.time.Timestamp.invalid_str.*,
+            if (a.time.to) |t| t.iso() else shared.Timestamp.invalid_str.*,
             agg.pressed,
             agg.keys.count(),
             a.keys.len,

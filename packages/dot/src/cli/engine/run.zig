@@ -42,7 +42,7 @@ fn run(ctx: zli.CommandContext) !void {
     const allocator = debug_allocator.allocator();
     // const allocator = std.heap.page_allocator;
 
-    const logger = lib.engine.logger.Logger.init(.{
+    const logger = lib.engine.Logger.init(.{
         .writer = ctx.writer,
         .level = .debug,
     });

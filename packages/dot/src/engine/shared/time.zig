@@ -1,6 +1,6 @@
 const std = @import("std");
 
-/// Timestamp captured per input event.
+/// Timestamp captured per input event
 pub const Timestamp = struct {
     pub const invalid_str = " <Invalid ISOTimestamp> ";
 

@@ -1,18 +1,13 @@
 const std = @import("std");
-
-const shared = struct {
-    pub const app = @import("app.zig");
-    pub const key = @import("key.zig");
-    pub const time = @import("time.zig");
-};
+const shared = @import("shared");
 
 pub const Activity = struct {
     pub const max_app_buckets = 32;
 
-    pub const KeyCounts = std.enums.EnumArray(shared.key.Code, u32);
+    pub const KeyCounts = std.enums.EnumArray(shared.Event.KeyboardCode, u32);
     pub const AppBucket = struct {
         used: bool = false,
-        app: ?shared.app.App = null,
+        app: ?shared.App = null,
         counts: KeyCounts = KeyCounts.initFill(0),
 
         pub fn reset(self: *AppBucket) void {
@@ -21,7 +16,7 @@ pub const Activity = struct {
             self.counts = KeyCounts.initFill(0);
         }
 
-        pub fn record(self: *AppBucket, code: shared.key.Code) void {
+        pub fn record(self: *AppBucket, code: shared.Event.KeyboardCode) void {
             self.counts.getPtr(code).* +|= 1;
         }
     };
@@ -29,11 +24,11 @@ pub const Activity = struct {
     /// aggregation over events per activity
     pub const Aggregation = struct {
         /// unique number of keys pressed during this window
-        keys: std.EnumSet(shared.key.Code) = .empty,
+        keys: std.EnumSet(shared.Event.KeyboardCode) = .empty,
         /// total number of keypress during this window
         pressed: u16 = 0,
 
-        pub fn record(self: *Aggregation, code: shared.key.Code) void {
+        pub fn record(self: *Aggregation, code: shared.Event.KeyboardCode) void {
             self.keys.insert(code);
             self.pressed += 1;
         }
@@ -49,8 +44,8 @@ pub const Activity = struct {
         len: usize = 0,
     } = .{},
     time: struct {
-        from: ?shared.time.Timestamp = null,
-        to: ?shared.time.Timestamp = null,
+        from: ?shared.Timestamp = null,
+        to: ?shared.Timestamp = null,
     },
 
     pub fn duration(self: *const Activity) u96 {
@@ -83,5 +78,5 @@ test "AppBucket reset clears counts" {
 }
 
 test "KeyCounts covers every code" {
-    try std.testing.expectEqual(std.enums.values(shared.key.Code).len, Activity.KeyCounts.len);
+    try std.testing.expectEqual(std.enums.values(shared.Event.KeyboardCode).len, Activity.KeyCounts.len);
 }

@@ -1,9 +1,8 @@
 const std = @import("std");
 
-pub const time = @import("./time.zig");
-pub const state = @import("./state.zig");
-pub const app = @import("./app.zig");
-pub const key = @import("./key.zig");
-pub const event = @import("./event.zig");
-pub const activity = @import("./activity.zig");
-pub const logger = @import("./logger.zig");
+pub const Activity = @import("./activity.zig").Activity;
+pub const App = @import("./app.zig").App;
+pub const Logger = @import("./logger.zig").Logger;
+pub const Event = @import("./event/root.zig").Event;
+pub const State = @import("./state.zig").State;
+pub const Timestamp = @import("./time.zig").Timestamp;

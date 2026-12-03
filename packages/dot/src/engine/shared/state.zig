@@ -1,8 +1,5 @@
 const std = @import("std");
-
-const shared = struct {
-    pub const time = @import("time.zig");
-};
+const shared = @import("shared");
 
 pub const State = struct {
     /// The current state of the activity tracker
@@ -23,8 +20,8 @@ pub const State = struct {
     };
 
     mode: Mode,
-    first_input_time: ?shared.time.Timestamp,
-    last_input_time: ?shared.time.Timestamp,
+    first_input_time: ?shared.Timestamp,
+    last_input_time: ?shared.Timestamp,
 
     pub fn init() State {
         return .{
@@ -35,7 +32,7 @@ pub const State = struct {
     }
 
     /// Record a time an activity takes place in monotonic nanoseconds
-    pub fn record(self: *State, time: shared.time.Timestamp) Transition {
+    pub fn record(self: *State, time: shared.Timestamp) Transition {
         if (self.first_input_time == null) self.first_input_time = time;
         self.last_input_time = time;
 
@@ -48,7 +45,7 @@ pub const State = struct {
     }
 
     /// Check whether the active window has exceeded its idle timeout
-    pub fn tick(self: *State, time: shared.time.Timestamp, timeout_seconds: u8) Transition {
+    pub fn tick(self: *State, time: shared.Timestamp, timeout_seconds: u8) Transition {
         if (self.mode == .idle) return .none;
 
         const last = self.last_input_time orelse return .none;
@@ -68,7 +65,7 @@ pub const State = struct {
 
 test "first activity opens the active window" {
     var state = State.init();
-    const time = shared.time.Timestamp.at(1_000);
+    const time = shared.Timestamp.at(1_000);
 
     try std.testing.expectEqual(State.Mode.idle, state.mode);
     try std.testing.expectEqual(State.Transition.activate, state.record(time));
@@ -77,13 +74,13 @@ test "first activity opens the active window" {
 }
 
 test "later activity keeps the window active and update last input timestamp" {
-    const time = shared.time.Timestamp.at(1_000);
+    const time = shared.Timestamp.at(1_000);
     var state: State = .{
         .mode = .active,
         .first_input_time = time,
         .last_input_time = time,
     };
-    const later_time = shared.time.Timestamp.at(2_000);
+    const later_time = shared.Timestamp.at(2_000);
 
     try std.testing.expectEqual(State.Transition.none, state.record(later_time));
     try std.testing.expectEqual(State.Mode.active, state.mode);
@@ -92,26 +89,26 @@ test "later activity keeps the window active and update last input timestamp" {
 
 test "idle is not reached before timeout" {
     const timeout: u8 = 5;
-    const last_input_time = shared.time.Timestamp.at(10_000);
+    const last_input_time = shared.Timestamp.at(10_000);
     var state: State = .{
         .mode = .active,
         .first_input_time = last_input_time,
         .last_input_time = last_input_time,
     };
-    const now = shared.time.Timestamp.at(10_001);
+    const now = shared.Timestamp.at(10_001);
     try std.testing.expectEqual(State.Transition.none, state.tick(now, timeout));
     try std.testing.expectEqual(State.Mode.active, state.mode);
 }
 
 test "timeout boundary is inclusive" {
     const timeout: u8 = 5;
-    const last_input_time = shared.time.Timestamp.at(10_000);
+    const last_input_time = shared.Timestamp.at(10_000);
     var state: State = .{
         .mode = .active,
         .first_input_time = last_input_time,
         .last_input_time = last_input_time,
     };
-    const time = shared.time.Timestamp.at(15_000);
+    const time = shared.Timestamp.at(15_000);
     try std.testing.expectEqual(State.Transition.deactivate, state.tick(time, timeout));
     try std.testing.expectEqual(State.Mode.idle, state.mode);
 }
@@ -120,10 +117,10 @@ test "tick is no-op while already idle" {
     const timeout: u8 = 5;
     var state: State = .{
         .mode = .idle,
-        .first_input_time = shared.time.Timestamp.at(1_000),
-        .last_input_time = shared.time.Timestamp.at(1_000),
+        .first_input_time = shared.Timestamp.at(1_000),
+        .last_input_time = shared.Timestamp.at(1_000),
     };
-    const time = shared.time.Timestamp.at(1_000);
+    const time = shared.Timestamp.at(1_000);
     try std.testing.expectEqual(State.Transition.none, state.tick(time, timeout));
     try std.testing.expectEqual(State.Mode.idle, state.mode);
 }
@@ -131,8 +128,8 @@ test "tick is no-op while already idle" {
 test "reset is idempotent" {
     var state: State = .{
         .mode = .active,
-        .first_input_time = shared.time.Timestamp.at(1_000),
-        .last_input_time = shared.time.Timestamp.at(1_000),
+        .first_input_time = shared.Timestamp.at(1_000),
+        .last_input_time = shared.Timestamp.at(1_000),
     };
     state.reset();
     state.reset();

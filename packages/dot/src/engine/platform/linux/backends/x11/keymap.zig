@@ -9,11 +9,11 @@ const std = @import("std");
 const shared = @import("shared");
 const x11 = struct {
     pub const c = @import("x11_c");
-    pub const table = @import("keymap_table");
+    pub const table = @import("./keymap_table.zig");
 };
 
 pub const Keymap = struct {
-    codes: [256]shared.key.Code = @splat(.Unidentified),
+    codes: [256]shared.Event.KeyboardCode = @splat(.Unidentified),
 
     /// Builds a keycode map from the XKB description on `display`.
     ///
@@ -90,7 +90,7 @@ pub const Keymap = struct {
         // }
     }
 
-    pub fn get(self: *const Keymap, keycode: u8) shared.key.Code {
+    pub fn get(self: *const Keymap, keycode: u8) shared.Event.KeyboardCode {
         if (keycode >= 256) return .Unidentified;
         return self.codes[keycode];
     }

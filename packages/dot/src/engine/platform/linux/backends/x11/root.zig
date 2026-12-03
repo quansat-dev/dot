@@ -12,12 +12,12 @@ const x11 = struct {
     pub const keymap = @import("keymap.zig");
     pub const property = @import("property.zig");
 };
-const platform = struct {
-    pub const syspoll = @import("syspoll");
-    pub const contract = @import("backend_contract");
-};
 
 pub const Backend = struct {
+    pub const InitOptions = @import("backend_contract").InitOptions;
+    pub const ListenOptions = @import("backend_contract").ListenOptions;
+    pub const Sink = @import("backend_contract").Sink;
+
     // set on init
     io: std.Io,
     connection: x11.connection.Connection,
@@ -26,10 +26,10 @@ pub const Backend = struct {
     keymap: x11.keymap.Keymap,
 
     // set on listen
-    sink: ?platform.contract.Sink,
+    sink: ?Sink,
 
     /// Opens the control and data X11 displays and interns the atoms used by the backend.
-    pub fn init(options: platform.contract.InitOptions) !Backend {
+    pub fn init(options: InitOptions) !Backend {
         var connection = try x11.connection.open();
         errdefer connection.deinit();
 
@@ -64,7 +64,7 @@ pub const Backend = struct {
     ///
     /// Configuration uses the control connection; the event stream uses the data
     /// connection. The context is created before it is enabled on `data`.
-    pub fn listen(self: *Backend, options: platform.contract.ListenOptions) !void {
+    pub fn listen(self: *Backend, options: ListenOptions) !void {
         self.sink = options.sink;
 
         const data = self.connection.data;
@@ -160,11 +160,11 @@ fn onRecord(closure: x11.c.XPointer, raw: [*c]x11.c.XRecordInterceptData) callco
     const x11_event: *const x11.c.xEvent = @ptrCast(@alignCast(bytes.ptr));
 
     const event = switch (x11_event.u.u.type) {
-        x11.constants.key_press => shared.event.Event{
+        x11.constants.key_press => shared.Event{
             .key = .{
                 .meta = .{
                     .app = ctx.apps.active(ctx.connection.control, ctx.atoms) catch null,
-                    .time = shared.time.Timestamp.now(ctx.io),
+                    .time = shared.Timestamp.now(ctx.io),
                 },
                 .detail = .{
                     .code = ctx.keymap.get(@intCast(x11_event.u.u.detail)),
@@ -172,11 +172,11 @@ fn onRecord(closure: x11.c.XPointer, raw: [*c]x11.c.XRecordInterceptData) callco
                 },
             },
         },
-        x11.constants.button_press => shared.event.Event{
+        x11.constants.button_press => shared.Event{
             .click = .{
                 .meta = .{
                     .app = ctx.apps.active(ctx.connection.control, ctx.atoms) catch null,
-                    .time = shared.time.Timestamp.now(ctx.io),
+                    .time = shared.Timestamp.now(ctx.io),
                 },
                 .detail = .{
                     .button = @intCast(x11_event.u.u.detail),
@@ -185,11 +185,11 @@ fn onRecord(closure: x11.c.XPointer, raw: [*c]x11.c.XRecordInterceptData) callco
                 },
             },
         },
-        x11.constants.motion_notify => shared.event.Event{
+        x11.constants.motion_notify => shared.Event{
             .motion = .{
                 .meta = .{
                     .app = ctx.apps.active(ctx.connection.control, ctx.atoms) catch null,
-                    .time = shared.time.Timestamp.now(ctx.io),
+                    .time = shared.Timestamp.now(ctx.io),
                 },
                 .detail = .{
                     .x = @intCast(x11_event.u.keyButtonPointer.rootX),

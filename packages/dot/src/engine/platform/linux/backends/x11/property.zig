@@ -14,8 +14,8 @@ pub const Property = struct {
 };
 
 pub const WmClass = struct {
-    instance: shared.app.App.Identifier = shared.app.App.Identifier.init(),
-    class: shared.app.App.Identifier = shared.app.App.Identifier.init(),
+    instance: shared.App.Identifier = shared.App.Identifier.init(),
+    class: shared.App.Identifier = shared.App.Identifier.init(),
 };
 
 /// Reads an X11 window property with `XGetWindowProperty`.
@@ -114,6 +114,6 @@ pub fn readWmClass(display: *x11.c.Display, window: x11.c.Window, atom: x11.c.At
 }
 
 /// Chooses the WM_CLASS class value, falling back to the instance value.
-pub fn preferredAppId(wm: WmClass) shared.app.App.Identifier {
+pub fn preferredAppId(wm: WmClass) shared.App.Identifier {
     return if (wm.class.len > 0) wm.class else wm.instance;
 }

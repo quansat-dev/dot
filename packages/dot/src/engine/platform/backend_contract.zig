@@ -1,5 +1,5 @@
 const std = @import("std");
-const syspoll = @import("syspoll");
+const platform = @import("platform");
 const shared = @import("shared");
 
 pub const InitOptions = struct {
@@ -10,9 +10,9 @@ pub const InitOptions = struct {
 
 pub const ListenOptions = struct {
     /// timer for checking idle state
-    tick: *syspoll.Timer,
+    tick: *platform.syspoll.Timer,
     /// optional shutdown wiring
-    shutdown: ?*syspoll.Shutdown = null,
+    shutdown: ?*platform.syspoll.Shutdown = null,
     /// how to handle events
     sink: Sink,
 };
@@ -22,20 +22,33 @@ pub const Sink = struct {
     context: ?*anyopaque = null,
     on_event: *const fn (
         context: ?*anyopaque,
-        event: shared.event.Event,
+        event: shared.Event,
     ) void,
     on_tick: *const fn (
         context: ?*anyopaque,
     ) void,
 };
 
-// Backend contract to be satisfied by all backend implementation:
-//
-//   pub const Backend = struct { ... };
-//   pub fn init(allocator: std.mem.Allocator) !Backend;
-//   pub fn deinit(self: *Backend) void;
-//   pub fn listen(self: *Backend, sink: Sink, options: Options) !void;
-//
 // `build.zig` selects exactly one backend module at compile time and exposes it
 // to main.zig as `@import("platform").Backend`. There is no runtime vtable and no type erasure at
 // this boundary.
+//
+// Template for backend implementation:
+//
+// pub const Backend = struct {
+//     pub const InitOptions = @import("backend_contract").InitOptions;
+//     pub const ListenOptions = @import("backend_contract").ListenOptions;
+//     pub const Sink = @import("backend_contract").Sink;
+//
+//     pub fn init(options: InitOptions) !Backend {
+//         // TODO
+//     }
+//
+//     pub fn deinit(self: *Backend) void {
+//         // TODO
+//     }
+//
+//     pub fn listen(self: *Backend, options: ListenOptions) !void {
+//         // TODO
+//     }
+// };

@@ -5,7 +5,7 @@
 const std = @import("std");
 const shared = @import("shared");
 
-pub const Code = shared.key.Code;
+pub const Code = shared.Event.KeyboardCode;
 
 const XkbName = struct {
     name: []const u8,

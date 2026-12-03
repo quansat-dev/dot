@@ -1,22 +1,18 @@
 const std = @import("std");
-
-const shared = struct {
-    pub const app = @import("app.zig");
-    pub const key = @import("key.zig");
-    pub const time = @import("time.zig");
-};
+const shared = @import("shared");
 
 pub const Event = union(enum) {
+    pub const KeyboardCode = @import("code.zig").KeyboardCode;
     pub const Type = std.meta.Tag(Event);
     pub const Metadata = struct {
-        app: ?shared.app.App,
-        time: shared.time.Timestamp,
+        app: ?shared.App,
+        time: shared.Timestamp,
     };
 
     pub const KeyboardEvent = struct {
         meta: Metadata,
         detail: struct {
-            code: shared.key.Code,
+            code: KeyboardCode,
         },
     };
 
@@ -63,8 +59,8 @@ fn initTestMeta() Event.Metadata {
     defer io_impl.deinit();
     const io = io_impl.io();
     return .{
-        .app = shared.app.App.init(),
-        .time = shared.time.Timestamp.now(io),
+        .app = shared.App.init(),
+        .time = shared.Timestamp.now(io),
     };
 }
 

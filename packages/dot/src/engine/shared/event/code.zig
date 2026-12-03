@@ -11,7 +11,7 @@
 
 const std = @import("std");
 
-pub const Code = enum(u16) {
+pub const KeyboardCode = enum(u16) {
     /// The physical key could not be identified.
     Unidentified,
 
@@ -217,20 +217,20 @@ pub const Code = enum(u16) {
     Katakana,
 
     /// Map to the W3C code string
-    pub fn name(self: Code) []const u8 {
+    pub fn name(self: KeyboardCode) []const u8 {
         return @tagName(self);
     }
 
     /// Look up a code by its exact W3C string. Returns `null` for unknown names.
-    pub fn fromName(value: []const u8) ?Code {
-        return std.meta.stringToEnum(Code, value);
+    pub fn fromName(value: []const u8) ?KeyboardCode {
+        return std.meta.stringToEnum(KeyboardCode, value);
     }
 };
 
 test "fromName returns null for unknown key name" {
-    try std.testing.expectEqual(null, Code.fromName("NotAKey"));
+    try std.testing.expectEqual(null, KeyboardCode.fromName("NotAKey"));
 }
 
 test "unidentified is the zero value" {
-    try std.testing.expectEqual(@as(u16, 0), @backingInt(Code.Unidentified));
+    try std.testing.expectEqual(@as(u16, 0), @backingInt(KeyboardCode.Unidentified));
 }

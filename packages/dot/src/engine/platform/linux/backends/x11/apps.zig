@@ -11,11 +11,11 @@ const x11 = struct {
 };
 
 pub const AppLookup = struct {
-    cache: std.AutoHashMap(u64, ?shared.app.App),
+    cache: std.AutoHashMap(u64, ?shared.App),
 
     /// Creates an empty app cache.
     pub fn init(allocator: std.mem.Allocator) AppLookup {
-        return .{ .cache = std.AutoHashMap(u64, ?shared.app.App).init(allocator) };
+        return .{ .cache = std.AutoHashMap(u64, ?shared.App).init(allocator) };
     }
 
     /// Releases the app cache.
@@ -30,7 +30,7 @@ pub const AppLookup = struct {
         self: *AppLookup,
         display: *x11.c.Display,
         atoms: x11.atoms.Atoms,
-    ) !?shared.app.App {
+    ) !?shared.App {
         const window = resolveActiveAppWindow(display, atoms) orelse return null;
         const id = windowId(window);
 
@@ -38,7 +38,7 @@ pub const AppLookup = struct {
 
         if (x11.property.readWmClass(display, window, atoms.wm_class)) |wm| {
             const appString = x11.property.preferredAppId(wm);
-            const app = shared.app.App{
+            const app = shared.App{
                 .id = appString,
                 .name = appString,
             };

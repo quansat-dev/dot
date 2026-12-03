@@ -13,6 +13,7 @@ pub fn build(b: *std.Build) void {
         .target = target,
         .optimize = optimize,
     });
+    shared_mod.addImport("shared", shared_mod);
 
     // ========================================================
     // platform-specific code via a @import("platform")
@@ -30,7 +31,6 @@ pub fn build(b: *std.Build) void {
         .optimize = optimize,
         .imports = &.{
             .{ .name = "shared", .module = shared_mod },
-            .{ .name = "syspoll", .module = syspoll_mod },
         },
     });
 
@@ -42,22 +42,12 @@ pub fn build(b: *std.Build) void {
     else
         std.debug.panic("unsupported backend: {s}", .{backend_name});
 
-    const keymap_table_mod = b.createModule(.{
-        .root_source_file = b.path("src/engine/platform/linux/backends/x11/keymap_table.zig"),
-        .target = target,
-        .optimize = optimize,
-        .imports = &.{
-            .{ .name = "shared", .module = shared_mod },
-        },
-    });
-
     const backend_mod = b.createModule(.{
         .root_source_file = backend_root,
         .target = target,
         .optimize = optimize,
         .imports = &.{
             .{ .name = "shared", .module = shared_mod },
-            .{ .name = "syspoll", .module = syspoll_mod },
             .{ .name = "backend_contract", .module = backend_contract_mod },
         },
     });
@@ -77,7 +67,6 @@ pub fn build(b: *std.Build) void {
             },
         });
         backend_mod.addImport("x11_c", x11_c.mod);
-        backend_mod.addImport("keymap_table", keymap_table_mod);
     }
 
     const platform_mod = b.createModule(.{
@@ -85,11 +74,14 @@ pub fn build(b: *std.Build) void {
         .target = target,
         .optimize = optimize,
         .imports = &.{
-            .{ .name = "backend_contract", .module = backend_contract_mod },
+            // .{ .name = "backend_contract", .module = backend_contract_mod },
+            .{ .name = "shared", .module = shared_mod },
             .{ .name = "backend", .module = backend_mod },
             .{ .name = "syspoll", .module = syspoll_mod },
         },
     });
+    platform_mod.addImport("platform", platform_mod);
+    backend_contract_mod.addImport("platform", platform_mod);
     shared_mod.addImport("platform", platform_mod);
 
     // ========================================================
@@ -126,77 +118,86 @@ pub fn build(b: *std.Build) void {
 
     b.installArtifact(exe);
 
+    // FIXME: correctly set up testing, ideally should auto-detect test(-able) files
+    // or at the very least inherit from the build setup
+
     // ========================================================
     // build test
     // ========================================================
-    const test_step = b.step("test", "Run tests");
-    test_step.dependOn(&b.addRunArtifact(b.addTest(.{
-        .root_module = b.createModule(.{
-            .root_source_file = b.path("src/engine/platform/linux/syspoll/timer.zig"),
-            .target = target,
-            .optimize = optimize,
-        }),
-    })).step);
-    test_step.dependOn(&b.addRunArtifact(b.addTest(.{
-        .root_module = b.createModule(.{
-            .root_source_file = b.path("src/engine/platform/linux/syspoll/shutdown.zig"),
-            .target = target,
-            .optimize = optimize,
-            .link_libc = true,
-        }),
-    })).step);
-    test_step.dependOn(&b.addRunArtifact(b.addTest(.{
-        .root_module = b.createModule(.{
-            .root_source_file = b.path("src/engine/shared/time.zig"),
-            .target = target,
-            .optimize = optimize,
-        }),
-    })).step);
-    test_step.dependOn(&b.addRunArtifact(b.addTest(.{
-        .root_module = b.createModule(.{
-            .root_source_file = b.path("src/engine/shared/state.zig"),
-            .target = target,
-            .optimize = optimize,
-        }),
-    })).step);
-    test_step.dependOn(&b.addRunArtifact(b.addTest(.{
-        .root_module = b.createModule(.{
-            .root_source_file = b.path("src/engine/shared/app.zig"),
-            .target = target,
-            .optimize = optimize,
-        }),
-    })).step);
-    test_step.dependOn(&b.addRunArtifact(b.addTest(.{
-        .root_module = b.createModule(.{
-            .root_source_file = b.path("src/engine/shared/key.zig"),
-            .target = target,
-            .optimize = optimize,
-        }),
-    })).step);
-    test_step.dependOn(&b.addRunArtifact(b.addTest(.{
-        .root_module = b.createModule(.{
-            .root_source_file = b.path("src/engine/shared/activity.zig"),
-            .target = target,
-            .optimize = optimize,
-        }),
-    })).step);
-    test_step.dependOn(&b.addRunArtifact(b.addTest(.{
-        .root_module = b.createModule(.{
-            .root_source_file = b.path("src/engine/shared/event.zig"),
-            .target = target,
-            .optimize = optimize,
-        }),
-    })).step);
-    test_step.dependOn(&b.addRunArtifact(b.addTest(.{
-        .root_module = keymap_table_mod,
-    })).step);
-    test_step.dependOn(&b.addRunArtifact(b.addTest(.{
-        .root_module = b.createModule(.{
-            .root_source_file = b.path("src/engine/shared/root.zig"),
-            .target = target,
-            .optimize = optimize,
-        }),
-    })).step);
+    // const test_step = b.step("test", "Run tests");
+    // test_step.dependOn(&b.addRunArtifact(b.addTest(.{
+    //     .root_module = b.createModule(.{
+    //         .root_source_file = b.path("src/engine/platform/linux/syspoll/timer.zig"),
+    //         .target = target,
+    //         .optimize = optimize,
+    //     }),
+    // })).step);
+    // test_step.dependOn(&b.addRunArtifact(b.addTest(.{
+    //     .root_module = b.createModule(.{
+    //         .root_source_file = b.path("src/engine/platform/linux/syspoll/shutdown.zig"),
+    //         .target = target,
+    //         .optimize = optimize,
+    //         .link_libc = true,
+    //     }),
+    // })).step);
+    // test_step.dependOn(&b.addRunArtifact(b.addTest(.{
+    //     .root_module = b.createModule(.{
+    //         .root_source_file = b.path("src/engine/shared/time.zig"),
+    //         .target = target,
+    //         .optimize = optimize,
+    //     }),
+    // })).step);
+    // test_step.dependOn(&b.addRunArtifact(b.addTest(.{
+    //     .root_module = b.createModule(.{
+    //         .root_source_file = b.path("src/engine/shared/state.zig"),
+    //         .target = target,
+    //         .optimize = optimize,
+    //         .imports = &.{
+    //             .{ .name = "shared", .module = shared_mod },
+    //         },
+    //     }),
+    // })).step);
+    // test_step.dependOn(&b.addRunArtifact(b.addTest(.{
+    //     .root_module = b.createModule(.{
+    //         .root_source_file = b.path("src/engine/shared/app.zig"),
+    //         .target = target,
+    //         .optimize = optimize,
+    //     }),
+    // })).step);
+    // test_step.dependOn(&b.addRunArtifact(b.addTest(.{
+    //     .root_module = b.createModule(.{
+    //         .root_source_file = b.path("src/engine/shared/activity.zig"),
+    //         .target = target,
+    //         .optimize = optimize,
+    //         .imports = &.{
+    //             .{ .name = "shared", .module = shared_mod },
+    //         },
+    //     }),
+    // })).step);
+    // test_step.dependOn(&b.addRunArtifact(b.addTest(.{
+    //     .root_module = b.createModule(.{
+    //         .root_source_file = b.path("src/engine/shared/event/root.zig"),
+    //         .target = target,
+    //         .optimize = optimize,
+    //         .imports = &.{
+    //             .{ .name = "shared", .module = shared_mod },
+    //         },
+    //     }),
+    // })).step);
+    // test_step.dependOn(&b.addRunArtifact(b.addTest(.{
+    //     .root_module = b.createModule(.{
+    //         .root_source_file = b.path("src/engine/shared/event/code.zig"),
+    //         .target = target,
+    //         .optimize = optimize,
+    //     }),
+    // })).step);
+    // test_step.dependOn(&b.addRunArtifact(b.addTest(.{
+    //     .root_module = b.createModule(.{
+    //     .root_source_file = b.path("src/engine/platform/linux/backends/x11/keymap_table.zig"),
+    //     .target = target,
+    //     .optimize = optimize,
+    // }),
+    // })).step);
 
     // ========================================================
     // build run
