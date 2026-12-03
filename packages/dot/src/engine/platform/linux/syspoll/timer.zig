@@ -3,12 +3,16 @@
 const std = @import("std");
 
 pub const Timer = struct {
-    pub const default_interval_ns: i96 = 1_000_000_000; // 1s
+    pub const min_interval: u12 = 200;
+    pub const max_interval: u12 = 1000;
+    pub const default_interval: u12 = 1000;
 
     fd: std.posix.fd_t,
 
-    pub fn init(interval_ns: i96) !Timer {
-        const spec = try makeItimerspec(interval_ns);
+    pub fn init(interval_ms: u12) !Timer {
+        if (interval_ms < min_interval) return error.TimerIntervalTooShort;
+        if (max_interval < interval_ms) return error.TimerIntervalTooLong;
+        const spec = try makeItimerspec(interval_ms);
         const rc = std.os.linux.timerfd_create(
             .MONOTONIC,
             .{ .CLOEXEC = true, .NONBLOCK = true },
@@ -37,15 +41,13 @@ pub const Timer = struct {
     }
 };
 
-fn makeItimerspec(interval_ns: i96) !std.os.linux.itimerspec {
-    if (interval_ns <= 0) return error.InvalidInterval;
-
-    const seconds = @divFloor(interval_ns, std.time.ns_per_s);
-    if (seconds > @as(i96, std.math.maxInt(isize))) return error.IntervalTooLarge;
+fn makeItimerspec(interval_ms: u12) !std.os.linux.itimerspec {
+	const ns: u32 = @as(u32, interval_ms) * 1_000_000;
+    const seconds = @divFloor(ns, std.time.ns_per_s);
 
     const value: std.os.linux.timespec = .{
         .sec = @intCast(seconds),
-        .nsec = @intCast(@mod(interval_ns, std.time.ns_per_s)),
+        .nsec = @intCast(@mod(ns, std.time.ns_per_s)),
     };
 
     // fire after 500 ms, then every 500 ms
@@ -56,7 +58,7 @@ fn makeItimerspec(interval_ns: i96) !std.os.linux.itimerspec {
 }
 
 test "makeItimerspec converts nanoseconds for interval and initial expiry" {
-    const spec = try makeItimerspec(Timer.default_interval_ns);
+    const spec = try makeItimerspec(Timer.default_interval);
 
     try std.testing.expectEqual(@as(isize, 1), spec.it_value.sec);
     try std.testing.expectEqual(@as(isize, 0), spec.it_value.nsec);
@@ -65,23 +67,14 @@ test "makeItimerspec converts nanoseconds for interval and initial expiry" {
 }
 
 test "makeItimerspec handles whole seconds" {
-    const spec = try makeItimerspec(1_500_000_000);
+    const spec = try makeItimerspec(1500);
 
     try std.testing.expectEqual(@as(isize, 1), spec.it_value.sec);
     try std.testing.expectEqual(@as(isize, 500_000_000), spec.it_value.nsec);
 }
 
-test "makeItimerspec rejects non-positive intervals" {
-    try std.testing.expectError(error.InvalidInterval, makeItimerspec(0));
-    try std.testing.expectError(error.InvalidInterval, makeItimerspec(-1));
-}
-
-test "makeItimerspec rejects intervals greater than i96" {
-    try std.testing.expectError(error.IntervalTooLarge, makeItimerspec(std.math.maxInt(i96)));
-}
-
 test "Timer creates, exposes, and closes a timerfd" {
-    var tick = try Timer.init(Timer.default_interval_ns);
+    var tick = try Timer.init(Timer.default_interval);
     defer tick.deinit();
 
     try std.testing.expect(tick.fd >= 0);

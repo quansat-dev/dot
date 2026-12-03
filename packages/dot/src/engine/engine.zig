@@ -3,16 +3,16 @@ const platform = @import("platform");
 const shared = @import("shared");
 
 pub const Engine = struct {
-    pub const default_idle_timeout_ns: u32 = 3_000_000_000; // 5 seconds
-    pub const max_idle_timeout_ns: u32 = 20_000_00_000; // 20 seconds
+    pub const defeault_timeout: u8 = 3;
+    pub const max_timeout: u8 = 20;
 
     pub const InitOptions = struct {
         allocator: std.mem.Allocator,
         io: std.Io,
-        /// how often to check for timeout, in nanoseconds
-        tick_ns: i96 = platform.syspoll.Timer.default_interval_ns,
-        /// how long since the last input to go idle, in nanoseconds
-        timeout_ns: i96 = default_idle_timeout_ns,
+        /// how often to check for timeout, in milliseconds
+        tick: u12 = platform.syspoll.Timer.default_interval,
+        /// how long since the last input to go idle, in seconds
+        timeout: u8 = defeault_timeout,
         /// logger
         logger: *const shared.logger.Logger,
     };
@@ -31,7 +31,7 @@ pub const Engine = struct {
     buckets: [shared.activity.Activity.max_app_buckets + 1]shared.activity.Activity.AppBucket,
 
     pub fn init(options: InitOptions) !Engine {
-        if (options.timeout_ns > max_idle_timeout_ns) return error.EngineTimeoutTooLong;
+        if (options.timeout > max_timeout) return error.EngineTimeoutTooLong;
         return .{
             // init components
             .options = options,
@@ -52,7 +52,7 @@ pub const Engine = struct {
     }
 
     pub fn run(self: *Engine) !void {
-        var tick = try platform.syspoll.Timer.init(self.options.tick_ns);
+        var tick = try platform.syspoll.Timer.init(self.options.tick);
         defer tick.deinit();
 
         var shutdown = try platform.syspoll.Shutdown.init();
@@ -137,7 +137,7 @@ fn onEvent(ctx: ?*anyopaque, event: shared.event.Event) void {
 fn onTick(ctx: ?*anyopaque) void {
     const engine: *Engine = @ptrCast(@alignCast(ctx.?));
     const now = shared.time.Timestamp.now(engine.options.io);
-    switch (engine.state.tick(now, engine.options.timeout_ns)) {
+    switch (engine.state.tick(now, engine.options.timeout)) {
         .deactivate => engine.flush(),
         else => {},
     }

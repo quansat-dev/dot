@@ -11,14 +11,14 @@ pub const Timestamp = struct {
     /// Monotonic clock for idle detection and duration calculation
     awake: std.Io.Clock.Timestamp,
 
-    pub fn at(ns: i96) Timestamp {
+    pub fn at(ms: u64) Timestamp {
         return .{
             .wall = .{
-                .raw = .fromNanoseconds(ns),
+                .raw = .fromNanoseconds(ms * 1_000_000),
                 .clock = .real,
             },
             .awake = .{
-                .raw = .fromNanoseconds(ns),
+                .raw = .fromNanoseconds(ms * 1_000_000),
                 .clock = .awake,
             },
         };
