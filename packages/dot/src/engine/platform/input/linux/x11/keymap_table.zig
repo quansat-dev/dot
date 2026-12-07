@@ -3,7 +3,7 @@
 //! Do not introduce X11 dependency so the module can be unit-tested.
 
 const std = @import("std");
-const shared = @import("shared");
+const shared = @import("engine").lib.shared;
 
 pub const Code = shared.Event.KeyboardCode;
 

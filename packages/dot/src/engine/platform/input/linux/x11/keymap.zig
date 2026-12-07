@@ -6,7 +6,7 @@
 
 const std = @import("std");
 
-const shared = @import("shared");
+const shared = @import("engine").lib.shared;
 const x11 = struct {
     pub const c = @import("x11_c");
     pub const table = @import("./keymap_table.zig");
@@ -54,8 +54,8 @@ pub const Keymap = struct {
 
         const min_keycode: usize = desc.min_key_code;
         const max_keycode: usize = desc.max_key_code;
-        var unmapped: [256]u8 = undefined;
-        var unmapped_len: usize = 0;
+        // var unmapped: [256]u8 = undefined;
+        // var unmapped_len: usize = 0;
 
         var keycode = min_keycode;
         while (keycode <= max_keycode) : (keycode += 1) {
@@ -74,10 +74,10 @@ pub const Keymap = struct {
             }
 
             self.codes[keycode] = code;
-            if (code == .Unidentified and unmapped_len < unmapped.len) {
-                unmapped[unmapped_len] = @intCast(keycode);
-                unmapped_len += 1;
-            }
+            // if (code == .Unidentified and unmapped_len < unmapped.len) {
+            //     unmapped[unmapped_len] = @intCast(keycode);
+            //     unmapped_len += 1;
+            // }
         }
 
         // TODO: add to a centralised logger?

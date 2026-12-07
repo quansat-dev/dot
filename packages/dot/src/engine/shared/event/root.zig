@@ -1,7 +1,8 @@
 const std = @import("std");
-const shared = @import("shared");
+const shared = @import("engine").lib.shared;
 
 pub const Event = union(enum) {
+    pub const Queue = @import("queue.zig").Queue;
     pub const KeyboardCode = @import("code.zig").KeyboardCode;
     pub const Type = std.meta.Tag(Event);
     pub const Metadata = struct {
@@ -53,6 +54,12 @@ pub const Event = union(enum) {
 // ==================
 // TESTS
 // ==================
+
+test {
+    std.testing.refAllDecls(@This());
+    std.testing.refAllDecls(@import("code.zig"));
+    std.testing.refAllDecls(@import("queue.zig"));
+}
 
 fn initTestMeta() Event.Metadata {
     var io_impl = std.Io.Threaded.init(std.heap.page_allocator, .{});

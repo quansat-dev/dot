@@ -1,5 +1,5 @@
 const std = @import("std");
-const shared = @import("shared");
+const shared = @import("engine").lib.shared;
 
 pub const Activity = struct {
     pub const max_app_buckets = 32;

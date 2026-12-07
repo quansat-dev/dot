@@ -1,5 +1,5 @@
 const std = @import("std");
-const shared = @import("shared");
+const shared = @import("engine").lib.shared;
 
 pub const State = struct {
     /// The current state of the activity tracker

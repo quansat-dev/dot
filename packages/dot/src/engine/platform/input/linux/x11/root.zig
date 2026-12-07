@@ -1,8 +1,9 @@
-//! X11 backend for the Linux OS
+//! X11 input backend for the Linux OS
 
 const std = @import("std");
 
-const shared = @import("shared");
+const contract = @import("engine").lib.platform.InputContract;
+const shared = @import("engine").lib.shared;
 const x11 = struct {
     pub const c = @import("x11_c");
     pub const atoms = @import("atoms.zig");
@@ -13,10 +14,10 @@ const x11 = struct {
     pub const property = @import("property.zig");
 };
 
-pub const Backend = struct {
-    pub const InitOptions = @import("backend_contract").InitOptions;
-    pub const ListenOptions = @import("backend_contract").ListenOptions;
-    pub const Sink = @import("backend_contract").Sink;
+pub const Input = struct {
+    pub const InitOptions = contract.InitOptions;
+    pub const StartOptions = contract.StartOptions;
+    pub const Listener = contract.Listener;
 
     // set on init
     io: std.Io,
@@ -25,11 +26,17 @@ pub const Backend = struct {
     apps: x11.apps.AppLookup,
     keymap: x11.keymap.Keymap,
 
-    // set on listen
-    sink: ?Sink,
+    // set on start
+    listener: ?Listener = null,
+    thread: ?std.Thread = null,
+    stop_fd: std.posix.fd_t = -1,
+    record_ctx: x11.c.XRecordContext = 0,
 
-    /// Opens the control and data X11 displays and interns the atoms used by the backend.
-    pub fn init(options: InitOptions) !Backend {
+    /// Opens the control and data X11 displays and interns the atoms used by the backend
+    pub fn init(options: InitOptions) !Input {
+        // Calls `XInitThreads` before any Xlib because the capture loop runs on its own thread
+        if (x11.c.XInitThreads() == 0) return error.XInitThreadsFailed;
+
         var connection = try x11.connection.open();
         errdefer connection.deinit();
 
@@ -46,26 +53,25 @@ pub const Backend = struct {
             .apps = apps,
             .atoms = atoms,
             .keymap = keymap,
-            .sink = null,
         };
     }
 
-    /// Closes both X11 connections and releases the app-info cache.
-    ///
-    /// The data display is closed first: its XRecord async handler may still
-    /// deliver already-queued intercepts during `XCloseDisplay`.
-    pub fn deinit(self: *Backend) void {
+    /// Stops capture, closes X11 connections and releases the app-info cache
+    pub fn deinit(self: *Input) void {
+        // Joins the capture thread first: XRecord async handler may still deliver
+        // already-queued intercepts during `XCloseDisplay`
+        self.stop();
         self.connection.deinit();
         self.apps.deinit();
     }
 
-    /// Configures the XRecord context and blocks while delivering decoded events
-    /// to `sink`.
-    ///
-    /// Configuration uses the control connection; the event stream uses the data
-    /// connection. The context is created before it is enabled on `data`.
-    pub fn listen(self: *Backend, options: ListenOptions) !void {
-        self.sink = options.sink;
+    /// Configures the XRecord context and starts the capture thread
+    pub fn start(self: *Input, options: StartOptions) !void {
+        if (self.thread != null) return error.InputAlreadyStarted;
+
+        // Sets listener here instead of in .init() because the context oftens points to the parent
+        // structs that own this Input instance, which is not available at init time yet.
+        self.listener = options.listener;
 
         const data = self.connection.data;
         const control = self.connection.control;
@@ -89,7 +95,7 @@ pub const Backend = struct {
 
         const ctx = x11.c.XRecordCreateContext(control, 0, &clients, 1, &ranges, 1);
         if (ctx == 0) return error.ContextCreationFailed;
-        defer _ = x11.c.XRecordFreeContext(control, ctx);
+        errdefer _ = x11.c.XRecordFreeContext(control, ctx);
 
         // The context is created on the control connection but enabled on the data
         // connection. Flush first so the server knows the context before the data
@@ -98,7 +104,55 @@ pub const Backend = struct {
 
         if (x11.c.XRecordEnableContextAsync(data, ctx, onRecord, @ptrCast(self)) == 0)
             return error.ContextEnableFailed;
-        defer _ = x11.c.XRecordDisableContext(control, ctx);
+        errdefer _ = x11.c.XRecordDisableContext(control, ctx);
+
+        const stop_fd: std.posix.fd_t = blk: {
+            const rc = std.c.eventfd(0, std.os.linux.EFD.CLOEXEC | std.os.linux.EFD.NONBLOCK);
+            if (std.posix.errno(rc) != .SUCCESS) return error.StopEventFdFailed;
+            break :blk @intCast(rc);
+        };
+        errdefer _ = std.c.close(stop_fd);
+
+        self.record_ctx = ctx;
+        self.stop_fd = stop_fd;
+        self.thread = std.Thread.spawn(.{}, capture, .{self}) catch |err| {
+            self.record_ctx = 0;
+            self.stop_fd = -1;
+            self.listener = null;
+            return err;
+        };
+    }
+
+    pub fn stop(self: *Input) void {
+        if (self.thread) |thread| {
+            // Sends signal to eventfd for thread to exit
+            if (self.stop_fd >= 0) {
+                const value: u64 = 1;
+                const bytes = std.mem.asBytes(&value);
+                _ = std.c.write(self.stop_fd, bytes.ptr, bytes.len);
+            }
+
+            thread.join();
+            self.thread = null;
+        }
+
+        if (self.record_ctx != 0) {
+            _ = x11.c.XRecordDisableContext(self.connection.control, self.record_ctx);
+            _ = x11.c.XRecordFreeContext(self.connection.control, self.record_ctx);
+            self.record_ctx = 0;
+        }
+
+        if (self.stop_fd >= 0) {
+            _ = std.c.close(self.stop_fd);
+            self.stop_fd = -1;
+        }
+
+        self.listener = null;
+    }
+
+    /// Capture thread: waits for X11 data or the backend stop event.
+    fn capture(self: *Input) void {
+        const data = self.connection.data;
 
         var fds = [_]std.posix.pollfd{
             .{
@@ -107,12 +161,7 @@ pub const Backend = struct {
                 .revents = 0,
             },
             .{
-                .fd = options.tick.fd,
-                .events = std.posix.POLL.IN,
-                .revents = 0,
-            },
-            .{
-                .fd = if (options.shutdown) |s| s.fd else -1,
+                .fd = self.stop_fd,
                 .events = std.posix.POLL.IN,
                 .revents = 0,
             },
@@ -121,20 +170,17 @@ pub const Backend = struct {
         while (true) {
             for (&fds) |*poll_fd| poll_fd.revents = 0;
 
-            _ = try std.posix.poll(&fds, -1);
+            // TODO: this may have some unexpected implications, revisit later
+            _ = std.posix.poll(&fds, -1) catch return;
 
-            // Drain X data before honouring shutdown, so final input is not lost.
             if (fds[0].revents != 0) {
                 while (x11.c.XPending(data) > 0) x11.c.XRecordProcessReplies(data);
             }
 
             if (fds[1].revents != 0) {
-                options.tick.drain();
-                options.sink.on_tick(options.sink.context);
-            }
-
-            if (fds[2].revents != 0) {
-                (options.shutdown orelse unreachable).drain();
+                // drain the fd
+                var buf: [8]u8 = undefined;
+                _ = std.posix.read(self.stop_fd, &buf) catch {};
                 break;
             }
         }
@@ -142,15 +188,11 @@ pub const Backend = struct {
 };
 
 /// C ABI callback invoked by XRecord with intercepted X11 data.
-///
-/// Stamps time first, filters bookkeeping records, decodes one X11 event,
-/// resolves the active app, and forwards an owned `ObservedEvent` to the sink.
-/// `closure` points to the backend-owned `State`.
 fn onRecord(closure: x11.c.XPointer, raw: [*c]x11.c.XRecordInterceptData) callconv(.c) void {
     if (raw == null) return;
     defer x11.c.XRecordFreeData(raw);
 
-    const ctx: *Backend = @ptrCast(@alignCast(closure));
+    const ctx: *Input = @ptrCast(@alignCast(closure));
     const data: *x11.c.XRecordInterceptData = @ptrCast(&raw[0]);
     if (data.category != x11.constants.record_from_server) return;
 
@@ -200,8 +242,8 @@ fn onRecord(closure: x11.c.XPointer, raw: [*c]x11.c.XRecordInterceptData) callco
         else => null,
     } orelse return;
 
-    if (ctx.sink) |sink| {
-        sink.on_event(sink.context, event);
+    if (ctx.listener) |listener| {
+        listener.handle(listener.context, event);
     }
 }
 

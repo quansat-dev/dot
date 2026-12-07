@@ -2,7 +2,7 @@
 
 const std = @import("std");
 
-const shared = @import("shared");
+const shared = @import("engine").lib.shared;
 const x11 = struct {
     pub const c = @import("x11_c");
     pub const atoms = @import("atoms.zig");

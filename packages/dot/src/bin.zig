@@ -23,7 +23,6 @@ pub fn main(init: std.process.Init) !void {
 
     var argsIter = init.minimal.args.iterate();
     root.runAndExit(&argsIter, .{});
-    // Or pass data with: root.runAndExit(&argsIter, .{ .data = &my_data });
 }
 
 test {

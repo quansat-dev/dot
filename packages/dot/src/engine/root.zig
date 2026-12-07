@@ -1,8 +1,14 @@
 const std = @import("std");
 
-pub const Logger = @import("shared").Logger;
+pub const lib = struct {
+    pub const shared = @import("shared/root.zig");
+    pub const platform = @import("platform/root.zig");
+};
+
+pub const Logger = lib.shared.Logger;
 pub const Engine = @import("engine.zig").Engine;
 
 test {
     std.testing.refAllDecls(@This());
+    std.testing.refAllDecls(lib.platform);
 }
