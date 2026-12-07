@@ -1,8 +1,9 @@
 const builtin = @import("builtin");
-const build_options = @import("build_options");
+
+const bo = @import("engine").bo;
 
 pub const Input = switch (builtin.os.tag) {
-    .linux => switch (build_options.protocol) {
+    .linux => switch (bo.protocol) {
         .x11 => @import("linux/x11/root.zig").Input,
         else => @import("unsupported.zig").Input,
     },

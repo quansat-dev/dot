@@ -7,6 +7,7 @@ pub const lib = struct {
 
 pub const Logger = lib.shared.Logger;
 pub const Engine = @import("engine.zig").Engine;
+pub const bo = @import("build_options");
 
 test {
     std.testing.refAllDecls(@This());

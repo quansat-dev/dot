@@ -6,15 +6,22 @@ const LinuxDisplayProtocol = enum {
     wayland,
 };
 
-pub fn build(b: *std.Build) void {
+pub fn build(b: *std.Build) !void {
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
     const target_os = target.result.os.tag;
 
     // ========================================================
+    // static build options
+    // ========================================================
+    const zon = @import("build.zig.zon");
+    const build_options = b.addOptions();
+    const version = try std.SemanticVersion.parse(zon.version);
+    build_options.addOption(std.SemanticVersion, "version", version);
+
+    // ========================================================
     // engine wiring
     // ========================================================
-    const build_options = b.addOptions();
     const engine_mod = b.createModule(.{
         .root_source_file = b.path("src/engine/root.zig"),
         .target = target,
