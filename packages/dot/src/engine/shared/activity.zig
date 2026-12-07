@@ -51,7 +51,7 @@ pub const Activity = struct {
     pub fn duration(self: *const Activity) u96 {
         const from = self.time.from orelse return 0;
         const to = self.time.to orelse return 0;
-        return @intCast(to.wall.raw.toSeconds() - from.wall.raw.toSeconds());
+        return @intCast(to.real.raw.toSeconds() - from.real.raw.toSeconds());
     }
 };
 

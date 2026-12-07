@@ -4,16 +4,14 @@ const std = @import("std");
 pub const Timestamp = struct {
     pub const invalid_str = " <Invalid ISOTimestamp> ";
 
-    // FIXME: change to real to better map to Zig .real clock
-
     /// Unix epoch time for display and persistence
-    wall: std.Io.Clock.Timestamp,
+    real: std.Io.Clock.Timestamp,
     /// Monotonic clock for idle detection and duration calculation
     awake: std.Io.Clock.Timestamp,
 
     pub fn at(ms: u64) Timestamp {
         return .{
-            .wall = .{
+            .real = .{
                 .raw = .fromNanoseconds(ms * 1_000_000),
                 .clock = .real,
             },
@@ -26,15 +24,15 @@ pub const Timestamp = struct {
 
     pub fn now(io: std.Io) Timestamp {
         return .{
-            .wall = .now(io, .real),
+            .real = .now(io, .real),
             .awake = .now(io, .awake),
         };
     }
 
-    /// return wall time as a string slice in ISO 8601 format
+    /// return real time as a string slice in ISO 8601 format
     pub fn iso(self: *const Timestamp) [24]u8 {
         var buf: [24]u8 = undefined;
-        const ts = self.wall;
+        const ts = self.real;
 
         const total_ns = ts.raw.toNanoseconds();
         const total_secs = @divFloor(total_ns, std.time.ns_per_s);
@@ -77,8 +75,8 @@ test "Timestamp.now reads real and awake clocks" {
     const second = Timestamp.now(io);
 
     try std.testing.expect(first.awake.raw.toNanoseconds() <= second.awake.raw.toNanoseconds());
-    try std.testing.expect(first.wall.raw.toMilliseconds() <= second.wall.raw.toMilliseconds());
-    try std.testing.expect(first.wall.raw.toMilliseconds() > 1_000_000_000_000);
+    try std.testing.expect(first.real.raw.toMilliseconds() <= second.real.raw.toMilliseconds());
+    try std.testing.expect(first.real.raw.toMilliseconds() > 1_000_000_000_000);
 }
 
 test ".iso can write correct string" {
