@@ -16,23 +16,31 @@ pub const Logger = struct {
 
     pub const InitOptions = struct {
         writer: *std.Io.Writer,
+        error_writer: *std.Io.Writer,
         level: Level = .info,
     };
 
     writer: *std.Io.Writer,
+    error_writer: *std.Io.Writer,
     level: Level,
 
     pub fn init(options: InitOptions) Logger {
         return .{
             .writer = options.writer,
+            .error_writer = options.error_writer,
             .level = options.level,
         };
     }
 
     pub fn log(self: *const Logger, level: Level, comptime fmt: []const u8, args: anytype) !void {
         if (!self.level.includes(level)) return;
-        try self.writer.print(fmt, args);
-        try self.writer.flush();
+		if (self.level == .@"error") {
+			try self.error_writer.print(fmt, args);
+			try self.error_writer.flush();
+			return;
+		}
+		try self.writer.print(fmt, args);
+		try self.writer.flush();
     }
 
     pub fn tick(self: *const Logger, now: *const shared.Timestamp) !void {

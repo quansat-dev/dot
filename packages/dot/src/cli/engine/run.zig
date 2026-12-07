@@ -44,6 +44,9 @@ fn run(ctx: zli.CommandContext) !void {
 
     const logger = lib.engine.Logger.init(.{
         .writer = ctx.writer,
+		// FIXME: does zli expose the error writer?
+		// if not, create a stderr redirect here
+		.error_writer = ctx.writer,
         .level = .debug,
     });
     var engine = try lib.engine.Engine.init(.{
