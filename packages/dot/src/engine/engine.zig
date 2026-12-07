@@ -45,6 +45,7 @@ pub const Engine = struct {
             .input = try platform.Input.init(.{
                 .allocator = options.allocator,
                 .io = options.io,
+				.logger = options.logger,
             }),
 
             // init data

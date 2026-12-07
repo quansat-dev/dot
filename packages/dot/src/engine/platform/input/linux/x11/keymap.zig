@@ -13,27 +13,34 @@ const x11 = struct {
 };
 
 pub const Keymap = struct {
+    pub const InitOptions = struct {
+        display: *x11.c.Display,
+        logger: *const shared.Logger,
+    };
+
     codes: [256]shared.Event.KeyboardCode = @splat(.Unidentified),
+    logger: *const shared.Logger,
 
     /// Builds a keycode map from the XKB description on `display`.
     ///
     /// If XKB introspection fails, falls back to the static evdev/X11 table.
-    pub fn init(display: *x11.c.Display) Keymap {
-        var keymap = Keymap{};
+    pub fn init(options: InitOptions) !Keymap {
+        var keymap = Keymap{
+            .logger = options.logger,
+        };
 
         const desc = x11.c.XkbGetKeyboard(
-            display,
+            options.display,
             x11.c.XkbGBN_KeyNamesMask | x11.c.XkbGBN_ClientSymbolsMask,
             x11.c.XkbUseCoreKbd,
         ) orelse {
-            // std.debug.print("x11: XKB keyboard description unavailable; using static fallback\n", .{});
-            // TODO: add to a centralised logger?
+            try options.logger.log(.warn, "x11: XKB keyboard description unavailable; using static fallback\n", .{});
             keymap.loadFallback();
             return keymap;
         };
         defer x11.c.XkbFreeKeyboard(desc, 0, x11.c.True);
 
-        keymap.loadFromXkb(desc);
+        try keymap.loadFromXkb(desc);
         return keymap;
     }
 
@@ -43,19 +50,18 @@ pub const Keymap = struct {
         }
     }
 
-    fn loadFromXkb(self: *Keymap, desc: *x11.c.XkbDescRec) void {
+    fn loadFromXkb(self: *Keymap, desc: *x11.c.XkbDescRec) !void {
         const keys_ptr = if (desc.names) |n| n[0].keys else null;
         if (keys_ptr == null) {
-            // std.debug.print("x11: XKB key names unavailable; using static fallback\n", .{});
-            // TODO: add to a centralised logger?
+            try self.logger.log(.warn, "x11: XKB key names unavailable; using static fallback\n", .{});
             self.loadFallback();
             return;
         }
 
         const min_keycode: usize = desc.min_key_code;
         const max_keycode: usize = desc.max_key_code;
-        // var unmapped: [256]u8 = undefined;
-        // var unmapped_len: usize = 0;
+        var unmapped: [256]u8 = undefined;
+        var unmapped_len: usize = 0;
 
         var keycode = min_keycode;
         while (keycode <= max_keycode) : (keycode += 1) {
@@ -74,20 +80,19 @@ pub const Keymap = struct {
             }
 
             self.codes[keycode] = code;
-            // if (code == .Unidentified and unmapped_len < unmapped.len) {
-            //     unmapped[unmapped_len] = @intCast(keycode);
-            //     unmapped_len += 1;
-            // }
+            if (code == .Unidentified and unmapped_len < unmapped.len) {
+                unmapped[unmapped_len] = @intCast(keycode);
+                unmapped_len += 1;
+            }
         }
 
-        // TODO: add to a centralised logger?
-        // if (unmapped_len > 0) {
-        //     std.debug.print("x11: {d} unmapped keycodes:", .{unmapped_len});
-        //     for (unmapped[0..unmapped_len]) |keycode_id| {
-        //         std.debug.print(" {d}", .{keycode_id});
-        //     }
-        //     std.debug.print("\n", .{});
-        // }
+        if (unmapped_len > 0) {
+            try self.logger.log(.warn, "x11: {d} unmapped keycodes:", .{unmapped_len});
+            for (unmapped[0..unmapped_len]) |keycode_id| {
+                try self.logger.log(.warn, " {d}", .{keycode_id});
+            }
+            try self.logger.log(.warn, "\n", .{});
+        }
     }
 
     pub fn get(self: *const Keymap, keycode: u8) shared.Event.KeyboardCode {

@@ -5,6 +5,7 @@ const shared = @import("engine").lib.shared;
 pub const InitOptions = struct {
     allocator: std.mem.Allocator,
     io: std.Io,
+    logger: *const shared.Logger,
 };
 
 /// Options for starting an input backend

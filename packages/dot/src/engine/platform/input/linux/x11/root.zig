@@ -25,6 +25,7 @@ pub const Input = struct {
     atoms: x11.atoms.Atoms,
     apps: x11.apps.AppLookup,
     keymap: x11.keymap.Keymap,
+    logger: *const shared.Logger,
 
     // set on start
     listener: ?Listener = null,
@@ -45,7 +46,10 @@ pub const Input = struct {
         var apps = x11.apps.AppLookup.init(options.allocator);
         errdefer apps.deinit();
 
-        const keymap = x11.keymap.Keymap.init(connection.control);
+        const keymap = try x11.keymap.Keymap.init(.{
+            .display = connection.control,
+            .logger = options.logger,
+        });
 
         return .{
             .io = options.io,
@@ -53,6 +57,7 @@ pub const Input = struct {
             .apps = apps,
             .atoms = atoms,
             .keymap = keymap,
+            .logger = options.logger,
         };
     }
 
