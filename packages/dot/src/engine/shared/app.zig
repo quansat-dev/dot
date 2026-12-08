@@ -23,6 +23,13 @@ pub const App = struct {
         pub fn slice(self: *const Identifier) []const u8 {
             return self.bytes[0..self.len];
         }
+
+        pub fn eql(self: *const Identifier, another: ?*const Identifier) bool {
+            if (another) |id| {
+                return std.mem.eql(u8, self.slice(), id.slice());
+            }
+            return true;
+        }
     };
 
     /// Human-readable label for logging/UI.
