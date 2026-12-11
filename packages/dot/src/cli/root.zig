@@ -2,10 +2,11 @@ const std = @import("std");
 const zli = @import("zli");
 
 const bo = @import("engine").bo;
-const cli = struct {
-	pub const engine = @import("engine/root.zig");
-	pub const config = @import("config/root.zig");
-	pub const version = @import("version.zig");
+const subcommands = struct {
+    pub const engine = @import("engine/root.zig");
+    pub const config = @import("config/root.zig");
+    pub const version = @import("version.zig");
+    pub const paths = @import("paths.zig");
 };
 
 pub fn build(init_options: zli.InitOptions) !*zli.Command {
@@ -18,17 +19,33 @@ pub fn build(init_options: zli.InitOptions) !*zli.Command {
 
     try root.addFlag(.{
         .name = "config",
-        .shortcut = "c",
-        .description = "Run the program with this config",
+        .description = "Executes with this config directory",
         .type = .String,
-        .default_value = .{ .String = "~/.config/dot/init.lua" },
+        .default_value = .{ .String = "" },
+        .persistent = true,
+    });
+
+    try root.addFlag(.{
+        .name = "runtime",
+        .description = "Executes with this runtime directory (e.g. lock or socket)",
+        .type = .String,
+        .default_value = .{ .String = "" },
+        .persistent = true,
+    });
+
+    try root.addFlag(.{
+        .name = "state",
+        .description = "Executes with this state directory (e.g. log)",
+        .type = .String,
+        .default_value = .{ .String = "" },
         .persistent = true,
     });
 
     try root.addCommands(&.{
-        try cli.engine.register(init_options),
-        try cli.config.register(init_options),
-        try cli.version.register(init_options),
+        try subcommands.engine.register(init_options),
+        try subcommands.config.register(init_options),
+        try subcommands.version.register(init_options),
+        try subcommands.paths.register(init_options),
     });
 
     return root;

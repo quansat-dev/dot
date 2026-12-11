@@ -1,20 +1,22 @@
 const std = @import("std");
 const zli = @import("zli");
 
-const run = @import("run.zig");
-const stop = @import("stop.zig");
-const status = @import("status.zig");
+const subcommands = struct {
+	pub const run = @import("run.zig");
+	pub const stop = @import("stop.zig");
+	pub const status = @import("status.zig");
+};
 
 pub fn register(init_options: zli.InitOptions) !*zli.Command {
     const command = try zli.Command.init(init_options, .{
         .name = "engine",
-        .description = "Manage the dot engine",
+        .description = "Manages the dot engine",
     }, showHelp);
 
     try command.addCommands(&.{
-        try run.register(init_options),
-        try stop.register(init_options),
-        try status.register(init_options),
+        try subcommands.run.register(init_options),
+        try subcommands.stop.register(init_options),
+        try subcommands.status.register(init_options),
     });
 
     return command;

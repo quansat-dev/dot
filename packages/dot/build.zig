@@ -52,11 +52,11 @@ pub fn build(b: *std.Build) !void {
     engine_mod.addImport("engine", engine_mod);
 
     // ========================================================
-    // binary (CLI) wiring
+    // CLI wiring
     // ========================================================
     const zli_dep = b.dependency("zli", .{ .target = target, .optimize = optimize });
-    const bin_mod = b.createModule(.{
-        .root_source_file = b.path("src/bin.zig"),
+    const cli_mod = b.createModule(.{
+        .root_source_file = b.path("src/cli.zig"),
         .target = target,
         .optimize = optimize,
         .imports = &.{
@@ -64,9 +64,10 @@ pub fn build(b: *std.Build) !void {
             .{ .name = "zli", .module = zli_dep.module("zli") },
         },
     });
+    cli_mod.addImport("cli", cli_mod);
     const exe = b.addExecutable(.{
         .name = "dot",
-        .root_module = bin_mod,
+        .root_module = cli_mod,
     });
     b.installArtifact(exe);
 
@@ -76,7 +77,7 @@ pub fn build(b: *std.Build) !void {
     const test_step = b.step("test", "Run tests");
     const test_modules = .{
         .{ "engine", engine_mod },
-        .{ "bin", bin_mod },
+        .{ "cli", cli_mod },
     };
     inline for (test_modules) |entry| {
         const test_compile = b.addTest(.{

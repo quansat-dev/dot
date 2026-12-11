@@ -5,7 +5,7 @@ pub fn register(init_options: zli.InitOptions) !*zli.Command {
     return zli.Command.init(init_options, .{
         .name = "version",
         .shortcut = "v",
-        .description = "Print dot CLI version",
+        .description = "Prints dot CLI version",
     }, show);
 }
 

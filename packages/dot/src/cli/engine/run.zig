@@ -8,20 +8,20 @@ const lib = struct {
 pub fn register(init_options: zli.InitOptions) !*zli.Command {
     const command = try zli.Command.init(init_options, .{
         .name = "run",
-        .description = "Run the dot engine",
+        .description = "Runs the dot engine",
     }, run);
 
     try command.addFlag(.{
         .name = "detach",
         .shortcut = "d",
-        .description = "Run as a background daemon",
+        .description = "Runs as a background daemon",
         .type = .Bool,
         .default_value = .{ .Bool = false },
     });
     try command.addFlag(.{
         .name = "replace",
         .shortcut = "r",
-        .description = "Replace a running daemon. Otherwise fail if there is already one",
+        .description = "Replaces a running daemon. Otherwise fail if there is already one",
         .type = .Bool,
         .default_value = .{ .Bool = false },
     });
