@@ -33,6 +33,7 @@ fn makeEnv(pairs: []const EnvPair) !std.process.Environ.Map {
 
 test "explicit options override env" {
     var env = try makeEnv(&.{
+        .{ .key = "DOT_CONFIG_DIR", .value = "/env/config" },
         .{ .key = "DOT_STATE_DIR", .value = "/env/state" },
         .{ .key = "DOT_RUNTIME_DIR", .value = "/env/run" },
         .{ .key = "XDG_STATE_HOME", .value = "/xdg/state" },
@@ -41,20 +42,46 @@ test "explicit options override env" {
     });
     defer env.deinit();
 
+    const config_dir = "/opt/config";
     const state_dir = "/opt/state";
     const runtime_dir = "/opt/run";
     const roots = try lib.resolve(std.testing.allocator, &env, .{
+        .config_dir = config_dir,
         .state_dir = state_dir,
         .runtime_dir = runtime_dir,
     });
     defer {
+        std.testing.allocator.free(roots.config);
         std.testing.allocator.free(roots.state);
         // runtime aliases state when no runtime root is set
         if (roots.runtime.ptr != roots.state.ptr) std.testing.allocator.free(roots.runtime);
     }
 
+    try std.testing.expectEqualStrings(config_dir, roots.config);
     try std.testing.expectEqualStrings(state_dir, roots.state);
     try std.testing.expectEqualStrings(runtime_dir, roots.runtime);
+}
+
+test "DOT_CONFIG_DIR is recognised" {
+    const config_dir = "/dot/config";
+    const state_dir = "/dot/state";
+    const runtime_dir = "/dot/run";
+    var env = try makeEnv(&.{
+        .{ .key = "DOT_CONFIG_DIR", .value = config_dir },
+        .{ .key = "DOT_STATE_DIR", .value = state_dir },
+        .{ .key = "DOT_RUNTIME_DIR", .value = runtime_dir },
+    });
+    defer env.deinit();
+
+    const roots = try lib.resolve(std.testing.allocator, &env, .{});
+    defer {
+        std.testing.allocator.free(roots.config);
+        std.testing.allocator.free(roots.state);
+        // runtime aliases state when no runtime root is set
+        if (roots.runtime.ptr != roots.state.ptr) std.testing.allocator.free(roots.runtime);
+    }
+
+    try std.testing.expectEqualStrings(config_dir, roots.config);
 }
 
 test "DOT_* takes precedence over XDG_*" {
@@ -65,11 +92,13 @@ test "DOT_* takes precedence over XDG_*" {
         .{ .key = "DOT_RUNTIME_DIR", .value = runtime_dir },
         .{ .key = "XDG_STATE_HOME", .value = "/xdg/state" },
         .{ .key = "XDG_RUNTIME_DIR", .value = "/xdg/run" },
+        .{ .key = "HOME", .value = "/home/user" },
     });
     defer env.deinit();
 
     const roots = try lib.resolve(std.testing.allocator, &env, .{});
     defer {
+        std.testing.allocator.free(roots.config);
         std.testing.allocator.free(roots.state);
         // runtime aliases state when no runtime root is set
         if (roots.runtime.ptr != roots.state.ptr) std.testing.allocator.free(roots.runtime);
@@ -83,11 +112,13 @@ test "XDG_* is correctly joined with fixed dot subdir" {
     var env = try makeEnv(&.{
         .{ .key = "XDG_STATE_HOME", .value = "/xdg/state" },
         .{ .key = "XDG_RUNTIME_DIR", .value = "/xdg/run" },
+        .{ .key = "HOME", .value = "/home/user" },
     });
     defer env.deinit();
 
     const roots = try lib.resolve(std.testing.allocator, &env, .{});
     defer {
+        std.testing.allocator.free(roots.config);
         std.testing.allocator.free(roots.state);
         // runtime aliases state when no runtime root is set
         if (roots.runtime.ptr != roots.state.ptr) std.testing.allocator.free(roots.runtime);
@@ -97,7 +128,7 @@ test "XDG_* is correctly joined with fixed dot subdir" {
     try std.testing.expectEqualStrings("/xdg/run/dot", roots.runtime);
 }
 
-test "state falls back to using HOME when no other state root is available" {
+test "config & state falls back to using HOME when no other root is available" {
     var env = try makeEnv(&.{
         .{ .key = "HOME", .value = "/home/user" },
     });
@@ -105,8 +136,11 @@ test "state falls back to using HOME when no other state root is available" {
 
     const roots = try lib.resolve(std.testing.allocator, &env, .{});
     defer {
+        std.testing.allocator.free(roots.config);
         std.testing.allocator.free(roots.state);
     }
+
+    try std.testing.expectEqualStrings("/home/user/.config/dot", roots.config);
 
     const expected = "/home/user/.local/state/dot";
     try std.testing.expectEqualStrings(expected, roots.state);
@@ -116,6 +150,7 @@ test "state falls back to using HOME when no other state root is available" {
 test "relative XDG_STATE_HOME is rejected" {
     var env = try makeEnv(&.{
         .{ .key = "XDG_STATE_HOME", .value = "state" },
+        .{ .key = "HOME", .value = "/home/user" },
     });
     defer env.deinit();
 
@@ -129,6 +164,7 @@ test "relative XDG_RUNTIME_DIR is rejected" {
     var env = try makeEnv(&.{
         .{ .key = "XDG_STATE_HOME", .value = "/state" },
         .{ .key = "XDG_RUNTIME_DIR", .value = "run" },
+        .{ .key = "HOME", .value = "/home/user" },
     });
     defer env.deinit();
 
@@ -141,6 +177,7 @@ test "relative XDG_RUNTIME_DIR is rejected" {
 test "relative DOT_STATE_DIR is rejected" {
     var env = try makeEnv(&.{
         .{ .key = "DOT_STATE_DIR", .value = "state" },
+        .{ .key = "HOME", .value = "/home/user" },
     });
     defer env.deinit();
 
@@ -154,12 +191,25 @@ test "relative DOT_RUNTIME_DIR is rejected" {
     var env = try makeEnv(&.{
         .{ .key = "DOT_STATE_DIR", .value = "/state" },
         .{ .key = "DOT_RUNTIME_DIR", .value = "run" },
+        .{ .key = "HOME", .value = "/home/user" },
     });
     defer env.deinit();
 
     try std.testing.expectError(
         contract.ResolveError.PathNotAbsolute,
         lib.resolve(std.testing.allocator, &env, .{}),
+    );
+}
+
+test "relative config explicit option is rejected" {
+    var env = try makeEnv(&.{});
+    defer env.deinit();
+
+    try std.testing.expectError(
+        contract.ResolveError.PathNotAbsolute,
+        lib.resolve(std.testing.allocator, &env, .{
+            .config_dir = "config",
+        }),
     );
 }
 
@@ -170,6 +220,7 @@ test "relative state explicit option is rejected" {
     try std.testing.expectError(
         contract.ResolveError.PathNotAbsolute,
         lib.resolve(std.testing.allocator, &env, .{
+            .config_dir = "/config",
             .state_dir = "state",
         }),
     );
@@ -182,6 +233,7 @@ test "relative runtime explicit option is rejected" {
     try std.testing.expectError(
         contract.ResolveError.PathNotAbsolute,
         lib.resolve(std.testing.allocator, &env, .{
+            .config_dir = "/config",
             .state_dir = "/state",
             .runtime_dir = "run",
         }),
@@ -200,7 +252,7 @@ test "relative HOME is rejected" {
     );
 }
 
-test "missing HOME is reported when no state root is available" {
+test "missing HOME is reported when no state & config root is available" {
     var env = try makeEnv(&.{});
     defer env.deinit();
 
@@ -329,4 +381,3 @@ test "ensure rejects existing dir with group or other bits" {
         lib.ensure(io, path),
     );
 }
-

@@ -20,6 +20,7 @@ pub const Paths = struct {
     /// Owns every path string below; `deinit` releases them together.
     arena: std.heap.ArenaAllocator,
 
+    config_dir: []const u8,
     /// `<state_root>/dot`
     state_dir: []const u8,
     /// `<runtime_root>/dot`; equals `state_dir` when no runtime root is set.
@@ -44,6 +45,7 @@ pub const Paths = struct {
         const arena_allocator = arena.allocator();
 
         const roots = try backend.resolve(arena_allocator, environ, options);
+        const config_dir = roots.config;
         const state_dir = roots.state;
         const runtime_dir = roots.runtime;
 
@@ -56,6 +58,7 @@ pub const Paths = struct {
 
         return .{
             .arena = arena,
+            .config_dir = config_dir,
             .state_dir = state_dir,
             .runtime_dir = runtime_dir,
             .log_path = log_path,

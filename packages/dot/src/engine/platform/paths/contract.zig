@@ -14,6 +14,7 @@ pub const socket_file = "engine.sock";
 /// Explicit root overrides; takes precedence over environment variables
 /// and must be absolute.
 pub const Options = struct {
+    config_dir: ?[]const u8 = null,
     state_dir: ?[]const u8 = null,
     runtime_dir: ?[]const u8 = null,
 };
@@ -22,6 +23,8 @@ pub const Options = struct {
 /// Non-null slices are owned by the caller; runtime may alias state when no runtime root is resolved;
 /// free state first, then free runtime **only if** it does not alias.
 pub const Roots = struct {
+    /// configuration artifacts
+    config: []const u8,
     /// `<state_root>/dot`: persistent artifacts such as the log.
     state: []const u8,
     /// `<runtime_root>/dot`: ephemeral artifacts such as the lock and socket.

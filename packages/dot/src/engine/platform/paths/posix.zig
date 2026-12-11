@@ -20,12 +20,15 @@ pub fn resolve(
     environ: *const std.process.Environ.Map,
     options: contract.Options,
 ) contract.ResolveError!contract.Roots {
+    const config_dir = try resolveConfigDir(allocator, environ, options.config_dir);
+    errdefer allocator.free(config_dir);
+
     const state_dir = try resolveStateDir(allocator, environ, options.state_dir);
     errdefer allocator.free(state_dir);
 
     const runtime_dir = (try resolveRuntimeDir(allocator, environ, options.runtime_dir)) orelse state_dir;
 
-    return .{ .state = state_dir, .runtime = runtime_dir };
+    return .{ .config = config_dir, .state = state_dir, .runtime = runtime_dir };
 }
 
 /// Creates dirctories if not yet and verify that it is private, non-symlink.
@@ -60,6 +63,25 @@ pub fn filePermissions() std.Io.File.Permissions {
 // ====================================
 // PATH RESOLUTION
 // ====================================
+fn resolveConfigDir(
+    allocator: std.mem.Allocator,
+    environ: *const std.process.Environ.Map,
+    override: ?[]const u8,
+) contract.ResolveError![]const u8 {
+    if (override) |dir| {
+        if (!std.fs.path.isAbsolute(dir)) return error.PathNotAbsolute;
+        return try allocator.dupe(u8, dir);
+    }
+    if (try envAsAbsolutePath(environ, "DOT_CONFIG_DIR")) |dir| {
+        return try allocator.dupe(u8, dir);
+    }
+    if (try envAsAbsolutePath(environ, "HOME")) |home| {
+        return try std.fs.path.join(allocator, &.{ home, ".config", contract.app_name });
+    }
+
+    return error.HomeNotFound;
+}
+
 fn resolveStateDir(
     allocator: std.mem.Allocator,
     environ: *const std.process.Environ.Map,
