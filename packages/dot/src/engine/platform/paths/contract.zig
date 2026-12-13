@@ -9,8 +9,9 @@ pub const lock_file = "engine.lock";
 pub const identity_file = "engine.json";
 pub const socket_file = "engine.sock";
 
-/// Explicit root overrides; takes precedence over environment variables
-/// and must be absolute.
+/// Explicit overrides; takes precedence over environment variables and must be absolute.
+/// These dirpath should point to the final dirpath, e.g. on POSIX, the default state directory is
+/// `$XDG_STATE_HOME/dot`; an override could be `/custom/state/dot` (notice the last "dot" segment)
 pub const Options = struct {
     config_dir: ?[]const u8 = null,
     state_dir: ?[]const u8 = null,
