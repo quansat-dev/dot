@@ -122,10 +122,6 @@ fn resolveRuntimeDir(
     return null;
 }
 
-test {
-    std.testing.refAllDecls(@import("posix.test.zig"));
-}
-
 // ====================================
 // UTILITIES
 // ====================================
@@ -142,4 +138,8 @@ fn envAsAbsolutePath(environ: *const std.process.Environ.Map, key: []const u8) c
         return v;
     }
     return null;
+}
+
+test {
+    std.testing.refAllDecls(@import("posix.test.zig"));
 }
