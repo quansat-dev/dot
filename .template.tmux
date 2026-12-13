@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 
 ### [for tmux-template check, do not remove]
-### template.id="dot"
+### template.id="dot-ai"
 ### [use the id value consistently throughout the script]
 
 main() {
 	local RED='\033[0;31m'
 	local NC='\033[0m' # No Color
 	local workdir="$(dirname "$(realpath "${BASH_SOURCE[0]}")")"
-	local session="dot"
+	local session="dot-ai"
 	local win_code="󱥇 editor"
 	local win_terms=" terminals"
 
