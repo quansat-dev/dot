@@ -33,9 +33,9 @@ pub const Roots = struct {
 pub const ResolveError = error{
     /// The target OS is not supported yet.
     UnsupportedOS,
-    /// `HOME` was needed but missing or not absolute.
+    /// `HOME` was needed but missing.
     HomeNotFound,
-    /// An XDG_* dir env,  `DOT_*` override, or root option was relative.
+    /// XDG_*, DOT_*, HOME env, or root option was relative.
     PathNotAbsolute,
     /// The composed Unix socket path exceeds the platform limit.
     SocketPathTooLong,
