@@ -1,5 +1,3 @@
-//! Shared constants, options, and error sets for engine path resolution.
-
 const std = @import("std");
 
 /// Fixed application directory name under the platform roots.

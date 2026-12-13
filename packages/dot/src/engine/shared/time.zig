@@ -67,10 +67,7 @@ pub const Timestamp = struct {
 };
 
 test "Timestamp.now reads real and awake clocks" {
-    var io_impl = std.Io.Threaded.init(std.heap.page_allocator, .{});
-    defer io_impl.deinit();
-
-    const io = io_impl.io();
+    const io = std.testing.io;
     const first = Timestamp.now(io);
     const second = Timestamp.now(io);
 

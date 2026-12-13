@@ -62,12 +62,9 @@ test {
 }
 
 fn initTestMeta() Event.Metadata {
-    var io_impl = std.Io.Threaded.init(std.heap.page_allocator, .{});
-    defer io_impl.deinit();
-    const io = io_impl.io();
     return .{
         .app = shared.App.init(),
-        .time = shared.Timestamp.now(io),
+        .time = shared.Timestamp.now(std.testing.io),
     };
 }
 

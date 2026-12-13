@@ -86,10 +86,7 @@ fn testEvent(ms: u64) shared.Event {
 }
 
 test "Queue preserves event order" {
-    var io_impl = std.Io.Threaded.init(std.heap.page_allocator, .{});
-    defer io_impl.deinit();
-
-    var queue = try Queue.init(.{ .allocator = std.testing.allocator, .io = io_impl.io(), .capacity = 4 });
+    var queue = try Queue.init(.{ .allocator = std.testing.allocator, .io = std.testing.io, .capacity = 4 });
     defer queue.deinit();
 
     const first = testEvent(1);
@@ -104,10 +101,7 @@ test "Queue preserves event order" {
 }
 
 test "Queue drops events instead of blocking when full" {
-    var io_impl = std.Io.Threaded.init(std.heap.page_allocator, .{});
-    defer io_impl.deinit();
-
-    var queue = try Queue.init(.{ .allocator = std.testing.allocator, .io = io_impl.io(), .capacity = 1 });
+    var queue = try Queue.init(.{ .allocator = std.testing.allocator, .io = std.testing.io, .capacity = 1 });
     defer queue.deinit();
 
     queue.push(testEvent(1));
