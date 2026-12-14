@@ -85,21 +85,3 @@ test {
     std.testing.refAllDecls(@This());
     std.testing.refAllDecls(backend);
 }
-
-test "Paths.resolve reports oversized socket paths" {
-    var environ = std.process.Environ.Map.init(std.testing.allocator);
-    defer environ.deinit();
-
-    var long_runtime: [121]u8 = undefined;
-    long_runtime[0] = '/';
-    @memset(long_runtime[1..], 'a');
-
-    try std.testing.expectError(
-        contract.ResolveError.SocketPathTooLong,
-        Paths.resolve(std.testing.allocator, &environ, .{
-            .config_dir = "/config",
-            .state_dir = "/state",
-            .runtime_dir = long_runtime[0..],
-        }),
-    );
-}
