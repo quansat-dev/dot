@@ -53,7 +53,6 @@ test "explicit options override env" {
     defer {
         std.testing.allocator.free(roots.config);
         std.testing.allocator.free(roots.state);
-        // runtime aliases state when no runtime root is set
         if (roots.runtime.ptr != roots.state.ptr) std.testing.allocator.free(roots.runtime);
     }
 
@@ -77,7 +76,6 @@ test "DOT_CONFIG_DIR is recognised" {
     defer {
         std.testing.allocator.free(roots.config);
         std.testing.allocator.free(roots.state);
-        // runtime aliases state when no runtime root is set
         if (roots.runtime.ptr != roots.state.ptr) std.testing.allocator.free(roots.runtime);
     }
 
@@ -100,7 +98,6 @@ test "DOT_* takes precedence over XDG_*" {
     defer {
         std.testing.allocator.free(roots.config);
         std.testing.allocator.free(roots.state);
-        // runtime aliases state when no runtime root is set
         if (roots.runtime.ptr != roots.state.ptr) std.testing.allocator.free(roots.runtime);
     }
 
@@ -120,7 +117,6 @@ test "XDG_* is correctly joined with fixed dot subdir" {
     defer {
         std.testing.allocator.free(roots.config);
         std.testing.allocator.free(roots.state);
-        // runtime aliases state when no runtime root is set
         if (roots.runtime.ptr != roots.state.ptr) std.testing.allocator.free(roots.runtime);
     }
 
