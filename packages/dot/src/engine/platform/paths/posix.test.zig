@@ -11,7 +11,7 @@ test "oversized socket path is rejected" {
     long_buf[0] = '/';
 
     try std.testing.expectError(
-        contract.ResolveError.SocketPathTooLong,
+        contract.ValidateSocketPathError.SocketPathTooLong,
         lib.validateSocketPath(&long_buf),
     );
 }

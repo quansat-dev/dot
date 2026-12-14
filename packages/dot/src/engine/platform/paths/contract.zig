@@ -39,16 +39,26 @@ pub const Roots = struct {
     runtime: []const u8,
 };
 
-pub const ResolveError = error{
+/// Errors from resolving the configuration/state/runtime directories.
+pub const ResolveRootsError = error{
     /// The target OS is not supported yet.
     UnsupportedOS,
     /// `HOME` was needed but missing.
     HomeNotFound,
-    /// XDG_*, DOT_*, HOME env, or root option was relative.
+    /// XDG_*, DOT_*, HOME env, or an override was relative.
     PathNotAbsolute,
+} || std.mem.Allocator.Error;
+
+/// Errors from validating the composed Unix-socket path.
+pub const ValidateSocketPathError = error{
+    /// The target OS is not supported yet.
+    UnsupportedOS,
     /// The composed Unix socket path exceeds the platform limit.
     SocketPathTooLong,
-} || std.mem.Allocator.Error;
+};
+
+/// Errors surfaced by `Paths.resolve`.
+pub const ResolveError = ResolveRootsError || ValidateSocketPathError;
 
 pub const EnsureError = error{
     /// The target OS is not supported yet.

@@ -9,7 +9,7 @@ const contract = @import("contract.zig");
 // ====================================
 // CONTRACT-COMPLIANT INTERFACE
 // ====================================
-pub fn validateSocketPath(path: []const u8) contract.ResolveError!void {
+pub fn validateSocketPath(path: []const u8) contract.ValidateSocketPathError!void {
     _ = std.Io.net.UnixAddress.init(path) catch |err| switch (err) {
         error.NameTooLong => return error.SocketPathTooLong,
     };
@@ -19,7 +19,7 @@ pub fn resolve(
     allocator: std.mem.Allocator,
     environ: *const std.process.Environ.Map,
     options: contract.Options,
-) contract.ResolveError!contract.Roots {
+) contract.ResolveRootsError!contract.Roots {
     const config_dir = try resolveConfigDir(allocator, environ, options.config_dir);
     errdefer allocator.free(config_dir);
 
@@ -67,7 +67,7 @@ fn resolveConfigDir(
     allocator: std.mem.Allocator,
     environ: *const std.process.Environ.Map,
     override: ?[]const u8,
-) contract.ResolveError![]const u8 {
+) contract.ResolveRootsError![]const u8 {
     if (override) |dir| {
         if (!std.fs.path.isAbsolute(dir)) return error.PathNotAbsolute;
         return try allocator.dupe(u8, dir);
@@ -86,7 +86,7 @@ fn resolveStateDir(
     allocator: std.mem.Allocator,
     environ: *const std.process.Environ.Map,
     override: ?[]const u8,
-) contract.ResolveError![]const u8 {
+) contract.ResolveRootsError![]const u8 {
     if (override) |dir| {
         if (!std.fs.path.isAbsolute(dir)) return error.PathNotAbsolute;
         return try allocator.dupe(u8, dir);
@@ -108,7 +108,7 @@ fn resolveRuntimeDir(
     allocator: std.mem.Allocator,
     environ: *const std.process.Environ.Map,
     override: ?[]const u8,
-) contract.ResolveError!?[]const u8 {
+) contract.ResolveRootsError!?[]const u8 {
     if (override) |dir| {
         if (!std.fs.path.isAbsolute(dir)) return error.PathNotAbsolute;
         return try allocator.dupe(u8, dir);
@@ -131,7 +131,7 @@ fn env(environ: *const std.process.Environ.Map, key: []const u8) ?[]const u8 {
     return if (value.len == 0) null else value;
 }
 
-fn envAsAbsolutePath(environ: *const std.process.Environ.Map, key: []const u8) contract.ResolveError!?[]const u8 {
+fn envAsAbsolutePath(environ: *const std.process.Environ.Map, key: []const u8) error{PathNotAbsolute}!?[]const u8 {
     const value = env(environ, key);
     if (value) |v| {
         if (!std.fs.path.isAbsolute(v)) return error.PathNotAbsolute;

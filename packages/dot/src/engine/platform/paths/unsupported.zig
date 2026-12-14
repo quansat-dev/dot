@@ -9,7 +9,7 @@ comptime {
     @compileError("Paths resolution backend is not implemented yet for this OS");
 }
 
-pub fn validateSocketPath(_: []const u8) contract.ResolveError!void {
+pub fn validateSocketPath(_: []const u8) contract.ValidateSocketPathError!void {
     return error.UnsupportedOS;
 }
 
@@ -17,7 +17,7 @@ pub fn resolve(
     _: std.mem.Allocator,
     _: *const std.process.Environ.Map,
     _: contract.Options,
-) contract.ResolveError!contract.Roots {
+) contract.ResolveRootsError!contract.Roots {
     return error.UnsupportedOS;
 }
 
