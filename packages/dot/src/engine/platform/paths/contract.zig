@@ -9,24 +9,33 @@ pub const lock_file = "engine.lock";
 pub const identity_file = "engine.json";
 pub const socket_file = "engine.sock";
 
-/// Explicit overrides; takes precedence over environment variables and must be absolute.
-/// These dirpath should point to the final dirpath, e.g. on POSIX, the default state directory is
-/// `$XDG_STATE_HOME/dot`; an override could be `/custom/state/dot` (notice the last "dot" segment)
+/// Explicit overrides; they take precedence over environment variables and must be absolute.
+/// These paths should point to the final directory path, e.g. on POSIX, the default state
+/// directory is `$XDG_STATE_HOME/dot`; an override could be `/custom/state/dot` (notice the
+/// last "dot" segment).
 pub const Options = struct {
     config_dir: ?[]const u8 = null,
     state_dir: ?[]const u8 = null,
     runtime_dir: ?[]const u8 = null,
 };
 
-/// Fully resolved directories, including the fixed `dot` component.
-/// Non-null slices are owned by the caller; runtime may alias state when no runtime root is resolved;
-/// free state first, then free runtime **only if** it does not alias.
+/// Fully resolved directories.
+///
+/// Default resolution appends the fixed `dot` component (see `app_name`) to the
+/// platform root; explicit overrides (see `Options`) are used as-is.
+///
+/// Slices are allocated with the allocator supplied to the backend `resolve`.
+/// `Paths.resolve` supplies its arena, so callers should release the result via
+/// `Paths.deinit` instead of freeing individual slices. Direct backend callers
+/// must free `config` and `state`, then `runtime` only when it does not alias
+/// `state` (runtime aliases state when no runtime directory is resolved).
 pub const Roots = struct {
-    /// configuration artifacts
+    /// Configuration directory.
     config: []const u8,
-    /// `<state_root>/dot`: persistent artifacts such as the log.
+    /// Persistent state directory (default `<state_root>/dot`; overrides as-is).
     state: []const u8,
-    /// `<runtime_root>/dot`: ephemeral artifacts such as the lock and socket.
+    /// Ephemeral runtime directory (default `<runtime_root>/dot`; overrides as-is).
+    /// Holds the lock, identity and socket; equals `state` when no runtime dir is available.
     runtime: []const u8,
 };
 
