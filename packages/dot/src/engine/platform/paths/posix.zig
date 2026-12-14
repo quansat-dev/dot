@@ -31,8 +31,8 @@ pub fn resolve(
     return .{ .config = config_dir, .state = state_dir, .runtime = runtime_dir };
 }
 
-/// Creates dirctories if not yet and verify that it is private, non-symlink.
-/// Existing directories are not chmod-ed, unsafe ones throw error
+/// Creates directories if not yet and verify that it is private, non-symlink.
+/// Existing directories are not chmod-ed, unsafe ones are rejected
 pub fn ensure(io: std.Io, path: []const u8) contract.EnsureError!void {
     const created = std.Io.Dir.createDirPathStatus(.cwd(), io, path, dirPermissions()) catch |err| switch (err) {
         // Path exists but not a directory
@@ -125,7 +125,7 @@ fn resolveRuntimeDir(
 // ====================================
 // UTILITIES
 // ====================================
-/// get value of an non-empty environment variable by key, if set
+/// get value of a non-empty environment variable by key, if set
 fn env(environ: *const std.process.Environ.Map, key: []const u8) ?[]const u8 {
     const value = environ.get(key) orelse return null;
     return if (value.len == 0) null else value;
