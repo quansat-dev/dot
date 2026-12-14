@@ -1,4 +1,4 @@
-//! POSIX/Linux path resolution
+//! POSIX path resolution
 //!
 //! Follows the XDG Base Directory specification with two escapes: `DOT_STATE_DIR` & `DOT_RUNTIME_DIR`;
 //! Overrides must be absolute. Unset runtime directory falls back to state directory.

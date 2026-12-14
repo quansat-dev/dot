@@ -5,6 +5,10 @@
 const std = @import("std");
 const contract = @import("contract.zig");
 
+comptime {
+    @compileError("Paths resolution backend is not implemented yet for this OS");
+}
+
 pub fn validateSocketPath(_: []const u8) contract.ResolveError!void {
     return error.UnsupportedOS;
 }
