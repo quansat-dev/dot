@@ -277,9 +277,7 @@ const EnsureTest = struct {
     pub fn path(self: *const EnsureTest, p: []const u8) ![]u8 {
         var buffer: [std.fs.max_path_bytes]u8 = undefined;
         const len = try self.tmp.dir.realPath(std.testing.io, &buffer);
-        const root: []u8 = try std.testing.allocator.dupe(u8, buffer[0..len]);
-        defer std.testing.allocator.free(root);
-        return try std.fs.path.join(std.testing.allocator, &.{ root, p });
+        return try std.fs.path.join(std.testing.allocator, &.{ buffer[0..len], p });
     }
 };
 
