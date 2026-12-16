@@ -9,6 +9,7 @@
     version = "0.17.1";
   };
   packages = with pkgs; [
+    kcov
     lefthook
     libX11
     libXtst
@@ -21,7 +22,7 @@
   };
 
   tasks."dot:test" = {
-    exec = "zig build test";
+    exec = "zig build test -Dcoverage";
     cwd = "${config.git.root}/packages/dot";
   };
 
