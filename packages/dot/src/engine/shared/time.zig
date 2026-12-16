@@ -66,20 +66,6 @@ pub const Timestamp = struct {
     }
 };
 
-test "Timestamp.now reads real and awake clocks" {
-    const io = std.testing.io;
-    const first = Timestamp.now(io);
-    const second = Timestamp.now(io);
-
-    try std.testing.expect(first.awake.raw.toNanoseconds() <= second.awake.raw.toNanoseconds());
-    try std.testing.expect(first.real.raw.toMilliseconds() <= second.real.raw.toMilliseconds());
-    try std.testing.expect(first.real.raw.toMilliseconds() > 1_000_000_000_000);
+test {
+    std.testing.refAllDecls(@import("time.test.zig"));
 }
-
-test ".iso can write correct string" {
-    const t = Timestamp.at(0);
-    const iso = t.iso();
-    try std.testing.expectEqualStrings("1970-01-01T00:00:00.000Z", &iso);
-}
-
-// TODO: implement unit test cases for .iso method that fails at print step

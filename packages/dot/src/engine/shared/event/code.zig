@@ -227,10 +227,6 @@ pub const KeyboardCode = enum(u16) {
     }
 };
 
-test "fromName returns null for unknown key name" {
-    try std.testing.expectEqual(null, KeyboardCode.fromName("NotAKey"));
-}
-
-test "unidentified is the zero value" {
-    try std.testing.expectEqual(@as(u16, 0), @backingInt(KeyboardCode.Unidentified));
+test {
+    std.testing.refAllDecls(@import("code.test.zig"));
 }

@@ -54,13 +54,6 @@ pub const App = struct {
     }
 };
 
-test "App.Identifier is <unknown> on init" {
-    const appString = App.Identifier.init();
-    try std.testing.expectEqualStrings(App.Identifier.unknown_app_string, appString.slice());
-}
-
-test "App has name & id as <unknown> on init" {
-    const appString = App.init();
-    try std.testing.expectEqualStrings(App.Identifier.unknown_app_string, appString.id.slice());
-    try std.testing.expectEqualStrings(App.Identifier.unknown_app_string, appString.name.slice());
+test {
+    std.testing.refAllDecls(@import("app.test.zig"));
 }

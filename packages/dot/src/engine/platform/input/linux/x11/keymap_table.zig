@@ -407,14 +407,6 @@ pub fn fromX11Keycode(keycode: u8) Code {
     };
 }
 
-test "fromXkbName returns Unidentified for out-of-range name" {
-    try std.testing.expectEqual(Code.Unidentified, fromXkbName("NOPE"));
-}
-
-test "fromMediaKeysym returns Unidentified for out-of-range name" {
-    try std.testing.expectEqual(Code.Unidentified, fromMediaKeysym(0x0061));
-}
-
-test "fromX11Keycode returns Unidentified for out-of-range name" {
-    try std.testing.expectEqual(Code.Unidentified, fromX11Keycode(0x00));
+test {
+    std.testing.refAllDecls(@import("keymap_table.test.zig"));
 }
