@@ -1,5 +1,6 @@
 const std = @import("std");
 const Translator = @import("translate_c").Translator;
+const coverage = @import("tools/coverage.zig");
 
 const LinuxDisplayProtocol = enum {
     x11,
@@ -74,17 +75,29 @@ pub fn build(b: *std.Build) !void {
     // ========================================================
     // build test
     // ========================================================
-    const test_step = b.step("test", "Run tests");
-    const test_modules = .{
-        .{ "engine", engine_mod },
-        .{ "cli", cli_mod },
+    const coveraged = b.option(bool, "coverage", "Report line coverage after running tests (requires kcov)") orelse false;
+    const coverage_min = b.option(f64, "coverage-min", "Fail the test step when total line coverage is below this percentage");
+    if (coverage_min != null and !coveraged) {
+        std.debug.panic("-Dcoverage-min requires -Dcoverage", .{});
+    }
+    const test_step = b.step("test", "Run tests (-Dcoverage for line coverage, -Dcoverage-min=NN to require a minimum)");
+    const test_targets = [_]coverage.Target{
+        .{ .name = "engine", .module = engine_mod },
+        .{ .name = "cli", .module = cli_mod },
     };
-    inline for (test_modules) |entry| {
-        const test_compile = b.addTest(.{
-            .name = "test-" ++ entry[0],
-            .root_module = entry[1],
-        });
-        test_step.dependOn(&b.addRunArtifact(test_compile).step);
+
+    if (coveraged) {
+        test_step.dependOn(try coverage.addTestWithCoverage(b, &test_targets, .{
+            .min_percent = coverage_min,
+        }));
+    } else {
+        for (test_targets) |test_target| {
+            const test_compile = b.addTest(.{
+                .name = b.fmt("test-{s}", .{test_target.name}),
+                .root_module = test_target.module,
+            });
+            test_step.dependOn(&b.addRunArtifact(test_compile).step);
+        }
     }
 
     // ========================================================
