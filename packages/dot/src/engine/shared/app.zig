@@ -28,7 +28,7 @@ pub const App = struct {
             if (another) |id| {
                 return std.mem.eql(u8, self.slice(), id.slice());
             }
-            return true;
+            return false;
         }
     };
 
