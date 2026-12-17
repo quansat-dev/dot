@@ -17,6 +17,7 @@ const backend = switch (builtin.os.tag) {
 
 pub const Connection = backend.Connection;
 pub const Server = backend.Server;
+pub const protocol = @import("protocol/protocol.zig");
 
 test {
     std.testing.refAllDecls(@This());

@@ -1,6 +1,6 @@
 .{
     .name = .cli,
-    .version = "0.0.1",
+    .version = "1.0.0-next.0",
     .dependencies = .{
         .translate_c = .{
             .url = "git+https://codeberg.org/ziglang/translate-c?ref=2.0.2#c11030012dc325d446474d17b78c242fd1d622ec",
