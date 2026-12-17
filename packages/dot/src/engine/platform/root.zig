@@ -7,6 +7,9 @@ pub const TerminationContract = @import("./termination/contract.zig");
 pub const Paths = @import("./paths/root.zig").Paths;
 pub const PathsContract = @import("./paths/contract.zig");
 
+pub const ipc = @import("./ipc/root.zig");
+pub const IpcContract = @import("./ipc/contract.zig");
+
 test {
     @import("std").testing.refAllDecls(@This());
 }
