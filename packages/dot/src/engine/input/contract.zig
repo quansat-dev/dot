@@ -1,5 +1,5 @@
 const std = @import("std");
-const engine = @import("engine").lib;
+const engine = @import("engine");
 
 /// Options for initialising an input backend
 pub const InitOptions = struct {

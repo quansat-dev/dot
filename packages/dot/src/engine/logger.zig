@@ -1,5 +1,5 @@
 const std = @import("std");
-const engine = @import("engine").lib;
+const engine = @import("engine");
 
 /// Centralised logger
 pub const Logger = struct {

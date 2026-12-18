@@ -3,7 +3,7 @@
 //! Do not introduce X11 dependency so the module can be unit-tested.
 
 const std = @import("std");
-const engine = @import("engine").lib;
+const engine = @import("engine");
 
 pub const Code = engine.Event.KeyboardCode;
 

@@ -2,8 +2,8 @@
 
 const std = @import("std");
 
-const contract = @import("engine").lib.InputContract;
-const engine = @import("engine").lib;
+const contract = @import("engine").InputContract;
+const engine = @import("engine");
 const x11 = struct {
     pub const c = @import("x11_c");
     pub const atoms = @import("atoms.zig");

@@ -1,5 +1,5 @@
 const std = @import("std");
-const lib = @import("engine").lib;
+const engine = @import("engine");
 
 pub const Engine = struct {
     pub const defeault_timeout: u8 = 3;
@@ -17,21 +17,21 @@ pub const Engine = struct {
         /// how long since the last input to go idle, in seconds
         timeout: u8 = defeault_timeout,
         /// logger
-        logger: *const lib.Logger,
+        logger: *const engine.Logger,
     };
 
     // ==================
     // logic components
     // ==================
     options: InitOptions,
-    input: lib.Input,
+    input: engine.Input,
 
     // ==================
     // tracking state
     // ==================
-    state: lib.State,
-    aggregation: lib.Activity.Aggregation = .{},
-    buckets: [lib.Activity.max_app_buckets + 1]lib.Activity.AppBucket,
+    state: engine.State,
+    aggregation: engine.Activity.Aggregation = .{},
+    buckets: [engine.Activity.max_app_buckets + 1]engine.Activity.AppBucket,
 
     pub fn init(options: InitOptions) !Engine {
         if (max_timeout < options.timeout) return error.EngineTimeoutTooLong;
@@ -41,14 +41,14 @@ pub const Engine = struct {
         return .{
             // init components
             .options = options,
-            .input = try lib.Input.init(.{
+            .input = try engine.Input.init(.{
                 .allocator = options.allocator,
                 .io = options.io,
 				.logger = options.logger,
             }),
 
             // init data
-            .state = lib.State.init(),
+            .state = engine.State.init(),
             .buckets = @splat(.{}),
         };
     }
@@ -59,13 +59,13 @@ pub const Engine = struct {
     }
 
     pub fn run(self: *Engine) !void {
-        var queue = try lib.Event.Queue.init(.{
+        var queue = try engine.Event.Queue.init(.{
             .allocator = self.options.allocator,
             .io = self.options.io,
         });
         defer queue.deinit();
 
-        const termination = try lib.Termination.init(.{
+        const termination = try engine.Termination.init(.{
             .allocator = self.options.allocator,
             .notifier = .{
                 .context = @ptrCast(&queue),
@@ -92,7 +92,7 @@ pub const Engine = struct {
             while (queue.pop()) |event| self.handleEvent(event);
             if (termination.triggered()) break;
 
-            const now = lib.Timestamp.now(self.options.io);
+            const now = engine.Timestamp.now(self.options.io);
             if (now.awake.compare(.gte, next_tick)) {
                 self.handleTick(now);
                 next_tick = std.Io.Clock.Timestamp.now(self.options.io, .awake)
@@ -111,14 +111,14 @@ pub const Engine = struct {
 
     fn flush(self: *Engine) void {
         if (self.state.first_input_time == null) return;
-        var activity = lib.Activity{
+        var activity = engine.Activity{
             .time = .{
                 .from = self.state.first_input_time,
                 .to = self.state.last_input_time,
             },
         };
 
-        for (self.buckets[0 .. lib.Activity.max_app_buckets + 1]) |*bucket| {
+        for (self.buckets[0 .. engine.Activity.max_app_buckets + 1]) |*bucket| {
             if (!bucket.used) continue;
             activity.keys.buckets[@intCast(activity.keys.len)] = bucket.*;
             activity.keys.len += 1;
@@ -130,12 +130,12 @@ pub const Engine = struct {
         self.aggregation.reset();
     }
 
-    fn upsertBucket(self: *Engine, app: ?*const lib.App) *lib.Activity.AppBucket {
+    fn upsertBucket(self: *Engine, app: ?*const engine.App) *engine.Activity.AppBucket {
         var next_index: ?usize = null;
 
         if (app) |a| {
             const target_app_id = a.id.slice();
-            for (self.buckets[0..lib.Activity.max_app_buckets], 0..) |*bucket, index| {
+            for (self.buckets[0..engine.Activity.max_app_buckets], 0..) |*bucket, index| {
                 if (!bucket.used) {
                     next_index = index;
                     break;
@@ -154,15 +154,15 @@ pub const Engine = struct {
             }
         }
 
-        const other_bucket = &self.buckets[lib.Activity.max_app_buckets];
+        const other_bucket = &self.buckets[engine.Activity.max_app_buckets];
         other_bucket.used = true;
         return other_bucket;
     }
 
-    fn handleEvent(self: *Engine, event: lib.Event) void {
+    fn handleEvent(self: *Engine, event: engine.Event) void {
         const meta = event.meta();
         _ = self.state.record(meta.time);
-        const keyboard_event: ?lib.Event.KeyboardEvent = event.as(.key);
+        const keyboard_event: ?engine.Event.KeyboardEvent = event.as(.key);
         if (keyboard_event) |k| {
             const bucket = self.upsertBucket(if (meta.app) |app| &app else null);
             bucket.record(k.detail.code);
@@ -171,7 +171,7 @@ pub const Engine = struct {
         self.options.logger.event(&event) catch {};
     }
 
-    fn handleTick(self: *Engine, now: lib.Timestamp) void {
+    fn handleTick(self: *Engine, now: engine.Timestamp) void {
         switch (self.state.tick(now, self.options.timeout)) {
             .deactivate => self.flush(),
             else => {},
@@ -180,12 +180,12 @@ pub const Engine = struct {
     }
 };
 
-fn enqueueEvent(ctx: ?*anyopaque, event: lib.Event) void {
-    const queue: *lib.Event.Queue = @ptrCast(@alignCast(ctx.?));
+fn enqueueEvent(ctx: ?*anyopaque, event: engine.Event) void {
+    const queue: *engine.Event.Queue = @ptrCast(@alignCast(ctx.?));
     queue.push(event);
 }
 
 fn awakenQueue(ctx: ?*anyopaque) void {
-    const queue: *lib.Event.Queue = @ptrCast(@alignCast(ctx.?));
+    const queue: *engine.Event.Queue = @ptrCast(@alignCast(ctx.?));
     queue.awaken();
 }

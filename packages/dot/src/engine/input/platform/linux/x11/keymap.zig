@@ -6,7 +6,7 @@
 
 const std = @import("std");
 
-const engine = @import("engine").lib;
+const engine = @import("engine");
 const x11 = struct {
     pub const c = @import("x11_c");
     pub const table = @import("./keymap_table.zig");

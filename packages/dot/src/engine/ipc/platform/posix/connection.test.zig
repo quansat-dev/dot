@@ -1,7 +1,7 @@
 const std = @import("std");
 
 pub const lib = @import("connection.zig");
-pub const contract = @import("engine").lib.IpcContract;
+pub const contract = @import("engine").IpcContract;
 
 // ===============================
 // TEST SETUP & UTILITIES

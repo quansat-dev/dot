@@ -1,6 +1,6 @@
 const std = @import("std");
 const lib = @import("state.zig");
-const engine = @import("engine").lib;
+const engine = @import("engine");
 
 test "first activity opens the active window" {
     var state = lib.State.init();

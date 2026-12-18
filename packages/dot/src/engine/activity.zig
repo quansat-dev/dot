@@ -1,5 +1,5 @@
 const std = @import("std");
-const engine = @import("engine").lib;
+const engine = @import("engine");
 
 pub const Activity = struct {
     pub const max_app_buckets = 32;

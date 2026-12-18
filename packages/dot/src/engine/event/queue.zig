@@ -3,7 +3,7 @@
 //! Backend -> Queue <- Engine
 
 const std = @import("std");
-const engine = @import("engine").lib;
+const engine = @import("engine");
 
 pub const Queue = struct {
     pub const default_capacity = 1024;

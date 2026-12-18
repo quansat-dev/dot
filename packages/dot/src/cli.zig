@@ -2,7 +2,7 @@ const std = @import("std");
 const zli = @import("zli");
 
 const lib = struct {
-    pub const engine = @import("engine").lib;
+    pub const engine = @import("engine");
 };
 
 const cli = @import("cli/root.zig");

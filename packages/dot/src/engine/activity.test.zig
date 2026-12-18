@@ -1,6 +1,6 @@
 const std = @import("std");
 const lib = @import("activity.zig");
-const engine = @import("engine").lib;
+const engine = @import("engine");
 
 test "AppBucket records counts per code" {
     var bucket = lib.Activity.AppBucket{};

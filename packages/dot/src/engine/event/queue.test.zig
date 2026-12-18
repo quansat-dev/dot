@@ -1,6 +1,6 @@
 const std = @import("std");
 const lib = @import("queue.zig");
-const engine = @import("engine").lib;
+const engine = @import("engine");
 
 fn testEvent(ms: u64) engine.Event {
     return .{

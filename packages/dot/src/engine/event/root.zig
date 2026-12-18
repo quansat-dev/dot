@@ -1,5 +1,5 @@
 const std = @import("std");
-const engine = @import("engine").lib;
+const engine = @import("engine");
 
 pub const Event = union(enum) {
     pub const Queue = @import("queue.zig").Queue;

@@ -1,5 +1,5 @@
 const std = @import("std");
-const engine = @import("engine").lib;
+const engine = @import("engine");
 
 pub const State = struct {
     /// The current state of the activity tracker

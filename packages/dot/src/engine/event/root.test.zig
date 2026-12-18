@@ -1,6 +1,6 @@
 const std = @import("std");
 const lib = @import("root.zig");
-const engine = @import("engine").lib;
+const engine = @import("engine");
 
 fn initTestMeta() lib.Event.Metadata {
     return .{
