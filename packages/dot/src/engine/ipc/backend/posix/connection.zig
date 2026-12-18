@@ -1,7 +1,7 @@
 //! POSIX Unix-domain socket transport.
 
 const std = @import("std");
-const contract = @import("../../contract.zig");
+const contract = @import("../contract.zig");
 
 pub const Connection = struct {
     pub const OpenError = std.Io.net.UnixAddress.InitError || std.Io.net.UnixAddress.ConnectError;

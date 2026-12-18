@@ -1,7 +1,7 @@
 const std = @import("std");
 
 pub const lib = @import("server.zig");
-pub const contract = @import("../../contract.zig");
+pub const contract = @import("../contract.zig");
 
 // ===============================
 // TEST SETUP & UTILITIES

@@ -11,8 +11,8 @@ const backend = switch (builtin.os.tag) {
     .openbsd,
     .dragonfly,
     .illumos,
-    => @import("platform/posix/root.zig"),
-    else => @import("platform/unsupported.zig"),
+    => @import("backend/posix/root.zig"),
+    else => @import("backend/unsupported.zig"),
 };
 
 pub const Connection = backend.Connection;
