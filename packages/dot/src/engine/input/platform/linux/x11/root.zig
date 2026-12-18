@@ -2,7 +2,7 @@
 
 const std = @import("std");
 
-const contract = @import("engine").InputContract;
+const contract = @import("../../../contract.zig");
 const engine = @import("engine");
 const x11 = struct {
     pub const c = @import("x11_c");

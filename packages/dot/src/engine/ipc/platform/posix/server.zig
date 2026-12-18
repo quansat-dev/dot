@@ -1,5 +1,5 @@
 const std = @import("std");
-const contract = @import("engine").IpcContract;
+const contract = @import("../../contract.zig");
 const Connection = @import("connection.zig").Connection;
 
 // ====================================

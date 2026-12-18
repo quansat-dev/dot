@@ -5,7 +5,7 @@
 //! thread-safe notifier call.
 
 const std = @import("std");
-const contract = @import("engine").TerminationContract;
+const contract = @import("../contract.zig");
 
 /// Written by the signal handler. `-1` means no adapter is installed.
 var signal_write_fd = std.atomic.Value(std.posix.fd_t).init(-1);

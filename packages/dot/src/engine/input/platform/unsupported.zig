@@ -2,7 +2,7 @@
 //! Replace the build selection for those targets with the real implementation later.
 
 const std = @import("std");
-const contract = @import("engine").InputContract;
+const contract = @import("../contract.zig");
 
 comptime {
     @compileError("Input backend is not implemented yet for this OS / display protocol");

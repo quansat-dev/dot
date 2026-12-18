@@ -2,7 +2,7 @@
 //! Replace the build selection for those targets with the real implementation later.
 
 const std = @import("std");
-const contract = @import("engine").TerminationContract;
+const contract = @import("../contract.zig");
 
 comptime {
     @compileError("Termination backend is not implemented yet for this OS");
