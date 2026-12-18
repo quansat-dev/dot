@@ -16,6 +16,8 @@ pub const Paths = @import("paths/root.zig").Paths;
 pub const ipc = @import("ipc/root.zig");
 
 pub const Engine = @import("engine/engine.zig").Engine;
+
+/// static build options
 pub const bo = @import("build_options");
 
 test {
