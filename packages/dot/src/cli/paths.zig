@@ -3,7 +3,6 @@ const zli = @import("zli");
 
 const lib = struct {
     pub const cli = @import("cli");
-    pub const platform = @import("engine").lib.platform;
 };
 
 pub fn register(init_options: zli.InitOptions) !*zli.Command {

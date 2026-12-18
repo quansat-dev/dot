@@ -2,12 +2,12 @@ const std = @import("std");
 const zli = @import("zli");
 
 const lib = struct {
-    pub const platform = @import("engine").lib.platform;
+    pub const engine = @import("engine").lib;
 };
 
 const cli = @import("cli/root.zig");
 
-pub fn initPaths(ctx: *const zli.CommandContext) !lib.platform.Paths {
+pub fn initPaths(ctx: *const zli.CommandContext) !lib.engine.Paths {
     const environ = ctx.environ_map orelse return error.MissingEnviron;
 
     var config_dir: ?[]const u8 = ctx.flag("config", []const u8);
@@ -22,7 +22,7 @@ pub fn initPaths(ctx: *const zli.CommandContext) !lib.platform.Paths {
     if (state_dir.?.len == 0) {
         state_dir = null;
     }
-    return lib.platform.Paths.resolve(
+    return lib.engine.Paths.resolve(
         ctx.allocator,
         environ,
         .{

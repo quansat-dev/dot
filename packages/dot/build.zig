@@ -37,7 +37,7 @@ pub fn build(b: *std.Build) !void {
             const translate_c = b.dependency("translate_c", .{});
             const x11_c: Translator = .init(translate_c, .{
                 .name = "x11_c",
-                .c_source_file = b.path("src/engine/platform/input/linux/x11/x11.h"),
+                .c_source_file = b.path("src/engine/input/platform/linux/x11/x11.h"),
                 .target = target,
                 .optimize = optimize,
                 // Header discovery during translation plus linking on x11_c.mod.
