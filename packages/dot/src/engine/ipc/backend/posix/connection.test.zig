@@ -3,6 +3,9 @@ const std = @import("std");
 pub const lib = @import("connection.zig");
 pub const contract = @import("../contract.zig");
 
+const io = std.testing.io;
+const allocator = std.testing.allocator;
+
 // ===============================
 // TEST SETUP & UTILITIES
 // ===============================
@@ -12,9 +15,6 @@ const Fixture = struct {
     address: contract.Address,
 
     fn init() !Fixture {
-        const io = std.testing.io;
-        const allocator = std.testing.allocator;
-
         var tmp = std.testing.tmpDir(.{});
         errdefer tmp.cleanup();
 
@@ -42,13 +42,13 @@ const Fixture = struct {
     }
 
     fn deinit(self: *Fixture) void {
-        self.server.deinit(std.testing.io);
+        self.server.deinit(io);
         self.tmp.cleanup();
-        std.testing.allocator.free(self.address);
+        allocator.free(self.address);
     }
 
     fn accept(self: *Fixture) !std.Io.net.Stream {
-        return self.server.accept(std.testing.io);
+        return self.server.accept(io);
     }
 };
 
@@ -70,7 +70,6 @@ fn readBlocking(conn: *lib.Connection) lib.Connection.ReadError!usize {
 // ACTUAL TEST CASES
 // ===============================
 test "can open and close a connection" {
-    const io = std.testing.io;
     var fixture = try Fixture.init();
     defer fixture.deinit();
 
@@ -82,7 +81,6 @@ test "can open and close a connection" {
 }
 
 test "open fails when the socket does not exist" {
-    const io = std.testing.io;
     var fixture = try Fixture.init();
     defer fixture.deinit();
 
@@ -95,7 +93,6 @@ test "open fails when the socket does not exist" {
 }
 
 test "open rejects an oversized address" {
-    const io = std.testing.io;
     const address = @as([std.Io.net.UnixAddress.max_len + 1]u8, @splat('a'));
 
     try std.testing.expectError(
@@ -105,7 +102,6 @@ test "open rejects an oversized address" {
 }
 
 test "can write and read data" {
-    const io = std.testing.io;
     var fixture = try Fixture.init();
     defer fixture.deinit();
 
@@ -134,7 +130,6 @@ test "can write and read data" {
 }
 
 test "read times out when no data is available" {
-    const io = std.testing.io;
     var fixture = try Fixture.init();
     defer fixture.deinit();
 
@@ -152,7 +147,6 @@ test "read times out when no data is available" {
 }
 
 test "shutdown wakes a blocked reader" {
-    const io = std.testing.io;
     var fixture = try Fixture.init();
     defer fixture.deinit();
 

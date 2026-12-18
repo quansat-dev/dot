@@ -3,6 +3,9 @@ const std = @import("std");
 pub const lib = @import("server.zig");
 pub const contract = @import("../contract.zig");
 
+const io = std.testing.io;
+const allocator = std.testing.allocator;
+
 // ===============================
 // TEST SETUP & UTILITIES
 // ===============================
@@ -12,9 +15,6 @@ const Fixture = struct {
     address: []u8,
 
     fn init() !Fixture {
-        const io = std.testing.io;
-        const allocator = std.testing.allocator;
-
         var tmp = std.testing.tmpDir(.{});
         errdefer tmp.cleanup();
 
@@ -41,8 +41,8 @@ const Fixture = struct {
 
     fn deinit(self: *Fixture) void {
         self.tmp.cleanup();
-        std.testing.allocator.free(self.address);
-        std.testing.allocator.free(self.tmp_path);
+        allocator.free(self.address);
+        allocator.free(self.tmp_path);
     }
 };
 
@@ -64,7 +64,6 @@ fn acceptBlocking(server: *lib.Server) !void {
 // ACTUAL TEST CASES
 // ===============================
 test "can init, accept and deinit Server" {
-    const io = std.testing.io;
     var fixture = try Fixture.init();
     defer fixture.deinit();
 
@@ -88,8 +87,6 @@ test "can init, accept and deinit Server" {
 }
 
 test "init rejects relative and oversized socket paths" {
-    const io = std.testing.io;
-
     try std.testing.expectError(
         error.SocketPathNotAbsolute,
         lib.Server.init(io, "engine.sock"),
@@ -103,7 +100,6 @@ test "init rejects relative and oversized socket paths" {
 }
 
 test "init rejects insecure parent directory" {
-    const io = std.testing.io;
     var fixture = try Fixture.init();
     defer fixture.deinit();
 
@@ -129,18 +125,17 @@ test "init rejects insecure parent directory" {
 }
 
 test "init rejects non-directory parent" {
-    const io = std.testing.io;
     var fixture = try Fixture.init();
     defer fixture.deinit();
 
-    const not_dir = try std.fs.path.join(std.testing.allocator, &.{ fixture.tmp_path, "notdir" });
-    defer std.testing.allocator.free(not_dir);
+    const not_dir = try std.fs.path.join(allocator, &.{ fixture.tmp_path, "notdir" });
+    defer allocator.free(not_dir);
 
     var file = try std.Io.Dir.createFile(.cwd(), io, not_dir, .{});
     file.close(io);
 
-    const address = try std.fs.path.join(std.testing.allocator, &.{ not_dir, "engine.sock" });
-    defer std.testing.allocator.free(address);
+    const address = try std.fs.path.join(allocator, &.{ not_dir, "engine.sock" });
+    defer allocator.free(address);
 
     try std.testing.expectError(
         error.SocketParentNotDir,
@@ -149,7 +144,6 @@ test "init rejects non-directory parent" {
 }
 
 test "init rejects existing regular file and preserves it" {
-    const io = std.testing.io;
     var fixture = try Fixture.init();
     defer fixture.deinit();
 
@@ -172,7 +166,6 @@ test "init rejects existing regular file and preserves it" {
 }
 
 test "init returns AddressInUse for a live listener" {
-    const io = std.testing.io;
     var fixture = try Fixture.init();
     defer fixture.deinit();
 
@@ -186,7 +179,6 @@ test "init returns AddressInUse for a live listener" {
 }
 
 test "init recovers a stale socket and continues serving" {
-    const io = std.testing.io;
     var fixture = try Fixture.init();
     defer fixture.deinit();
 
@@ -206,7 +198,6 @@ test "init recovers a stale socket and continues serving" {
 }
 
 test "canceling accept task returns Canceled" {
-    const io = std.testing.io;
     var fixture = try Fixture.init();
     defer fixture.deinit();
 

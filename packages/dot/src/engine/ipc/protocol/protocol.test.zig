@@ -2,6 +2,8 @@ const std = @import("std");
 
 pub const lib = @import("protocol.zig");
 
+const allocator = std.testing.allocator;
+
 // ===============================================================================
 // TEST HELPERS
 // ===============================================================================
@@ -10,8 +12,6 @@ fn expectEncoding(
     expected_json: []const u8,
     value: Message,
 ) !void {
-    const allocator = std.testing.allocator;
-
     const json = try value.encode(allocator);
     defer allocator.free(json);
 
@@ -27,12 +27,12 @@ fn expectEncoding(
 // PROTOCOL VERSION COMPATIBILITY CHECK
 // ===============================================================================
 pub fn versionToSlice(ver: std.SemanticVersion) ![]const u8 {
-    return std.testing.allocator.print("{f}", .{ver});
+    return allocator.print("{f}", .{ver});
 }
 
 test "same versions mean compatible" {
     const str = try versionToSlice(lib.version);
-    defer std.testing.allocator.free(str);
+    defer allocator.free(str);
     try std.testing.expectEqual(true, try lib.compatible(str));
 }
 
@@ -48,7 +48,7 @@ test "version newer than advertised range is rejected" {
     v.patch += 1;
     try std.testing.expect(&v != &lib.version);
     const str = try versionToSlice(v);
-    defer std.testing.allocator.free(str);
+    defer allocator.free(str);
     try std.testing.expectEqual(false, try lib.compatible(str));
 }
 
@@ -57,7 +57,7 @@ test "version older than advertised range is rejected" {
     v.major -= 1;
     try std.testing.expect(&v != &lib.version);
     const str = try versionToSlice(v);
-    defer std.testing.allocator.free(str);
+    defer allocator.free(str);
     try std.testing.expectEqual(false, try lib.compatible(str));
 }
 
@@ -65,7 +65,6 @@ test "version older than advertised range is rejected" {
 // HELLO
 // ===============================================================================
 test "can encode and decode hello request and response" {
-    const allocator = std.testing.allocator;
     const fixture = @embedFile("__fixtures__/hello.request.json");
     const request = lib.Request{
         .hello = .{
@@ -146,7 +145,6 @@ test "can encode and decode shutdown request and response" {
     );
 
     // Omitting the accepted field defaults to true.
-    const allocator = std.testing.allocator;
     const response = try lib.Response.decode(allocator, "{\"ok\":{\"shutdown\":{}}}");
     defer response.deinit();
 
@@ -159,7 +157,6 @@ test "can encode and decode shutdown request and response" {
 // ERROR RESPONSES
 // ===============================================================================
 test "can encode and decode all error codes" {
-    const allocator = std.testing.allocator;
     const codes = [_]lib.ErrorCode{
         .bad_request,
         .unsupported_protocol,
@@ -190,7 +187,6 @@ test "can encode and decode all error codes" {
 // DECODE & ENCODE ERRORS
 // ===============================================================================
 test "void payloads require an empty object" {
-    const allocator = std.testing.allocator;
     try std.testing.expectError(
         lib.DecodeError.InvalidSchema,
         lib.Request.decode(allocator, "{\"ping\":null}"),
@@ -198,7 +194,6 @@ test "void payloads require an empty object" {
 }
 
 test "invalid json is rejected" {
-    const allocator = std.testing.allocator;
     try std.testing.expectError(
         error.InvalidJson,
         lib.Request.decode(allocator, "not json"),
@@ -206,7 +201,6 @@ test "invalid json is rejected" {
 }
 
 test "unexpected schema is rejected" {
-    const allocator = std.testing.allocator;
     try std.testing.expectError(
         error.InvalidSchema,
         lib.Request.decode(allocator, "{\"unknown\":{}}"),
@@ -214,8 +208,6 @@ test "unexpected schema is rejected" {
 }
 
 test "oversized payload is rejected" {
-    const allocator = std.testing.allocator;
-
     const value = try allocator.alloc(u8, lib.max_payload_len + 1);
     defer allocator.free(value);
     @memset(value, 'a');
@@ -234,7 +226,7 @@ test "oversized payload is rejected" {
 }
 
 test "decode propagates out of memory" {
-    var failing = std.testing.FailingAllocator.init(std.testing.allocator, .{
+    var failing = std.testing.FailingAllocator.init(allocator, .{
         .fail_index = 0,
     });
 
@@ -245,7 +237,7 @@ test "decode propagates out of memory" {
 }
 
 test "encode propagates out of memory" {
-    var failing = std.testing.FailingAllocator.init(std.testing.allocator, .{
+    var failing = std.testing.FailingAllocator.init(allocator, .{
         .fail_index = 0,
     });
 

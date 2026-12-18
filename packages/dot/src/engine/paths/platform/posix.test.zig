@@ -2,6 +2,9 @@ const std = @import("std");
 const lib = @import("posix.zig");
 const contract = @import("../contract.zig");
 
+const allocator = std.testing.allocator;
+const io = std.testing.io;
+
 // ===============================
 // validateSocketPath
 // ===============================
@@ -25,7 +28,7 @@ const EnvPair = struct {
 };
 
 fn makeEnv(pairs: []const EnvPair) !std.process.Environ.Map {
-    var env = std.process.Environ.Map.init(std.testing.allocator);
+    var env = std.process.Environ.Map.init(allocator);
     errdefer env.deinit();
     for (pairs) |pair| try env.put(pair.key, pair.value);
     return env;
@@ -45,15 +48,15 @@ test "explicit options override env" {
     const config_dir = "/opt/config";
     const state_dir = "/opt/state";
     const runtime_dir = "/opt/run";
-    const roots = try lib.resolve(std.testing.allocator, &env, .{
+    const roots = try lib.resolve(allocator, &env, .{
         .config_dir = config_dir,
         .state_dir = state_dir,
         .runtime_dir = runtime_dir,
     });
     defer {
-        std.testing.allocator.free(roots.config);
-        std.testing.allocator.free(roots.state);
-        if (roots.runtime.ptr != roots.state.ptr) std.testing.allocator.free(roots.runtime);
+        allocator.free(roots.config);
+        allocator.free(roots.state);
+        if (roots.runtime.ptr != roots.state.ptr) allocator.free(roots.runtime);
     }
 
     try std.testing.expectEqualStrings(config_dir, roots.config);
@@ -72,11 +75,11 @@ test "DOT_CONFIG_DIR is recognised" {
     });
     defer env.deinit();
 
-    const roots = try lib.resolve(std.testing.allocator, &env, .{});
+    const roots = try lib.resolve(allocator, &env, .{});
     defer {
-        std.testing.allocator.free(roots.config);
-        std.testing.allocator.free(roots.state);
-        if (roots.runtime.ptr != roots.state.ptr) std.testing.allocator.free(roots.runtime);
+        allocator.free(roots.config);
+        allocator.free(roots.state);
+        if (roots.runtime.ptr != roots.state.ptr) allocator.free(roots.runtime);
     }
 
     try std.testing.expectEqualStrings(config_dir, roots.config);
@@ -94,11 +97,11 @@ test "DOT_* takes precedence over XDG_*" {
     });
     defer env.deinit();
 
-    const roots = try lib.resolve(std.testing.allocator, &env, .{});
+    const roots = try lib.resolve(allocator, &env, .{});
     defer {
-        std.testing.allocator.free(roots.config);
-        std.testing.allocator.free(roots.state);
-        if (roots.runtime.ptr != roots.state.ptr) std.testing.allocator.free(roots.runtime);
+        allocator.free(roots.config);
+        allocator.free(roots.state);
+        if (roots.runtime.ptr != roots.state.ptr) allocator.free(roots.runtime);
     }
 
     try std.testing.expectEqualStrings(state_dir, roots.state);
@@ -113,11 +116,11 @@ test "XDG_* is correctly joined with fixed dot subdir" {
     });
     defer env.deinit();
 
-    const roots = try lib.resolve(std.testing.allocator, &env, .{});
+    const roots = try lib.resolve(allocator, &env, .{});
     defer {
-        std.testing.allocator.free(roots.config);
-        std.testing.allocator.free(roots.state);
-        if (roots.runtime.ptr != roots.state.ptr) std.testing.allocator.free(roots.runtime);
+        allocator.free(roots.config);
+        allocator.free(roots.state);
+        if (roots.runtime.ptr != roots.state.ptr) allocator.free(roots.runtime);
     }
 
     try std.testing.expectEqualStrings("/xdg/state/dot", roots.state);
@@ -130,10 +133,10 @@ test "config & state falls back to using HOME when no other root is available" {
     });
     defer env.deinit();
 
-    const roots = try lib.resolve(std.testing.allocator, &env, .{});
+    const roots = try lib.resolve(allocator, &env, .{});
     defer {
-        std.testing.allocator.free(roots.config);
-        std.testing.allocator.free(roots.state);
+        allocator.free(roots.config);
+        allocator.free(roots.state);
     }
 
     try std.testing.expectEqualStrings("/home/user/.config/dot", roots.config);
@@ -152,7 +155,7 @@ test "relative XDG_STATE_HOME is rejected" {
 
     try std.testing.expectError(
         contract.ResolveError.PathNotAbsolute,
-        lib.resolve(std.testing.allocator, &env, .{}),
+        lib.resolve(allocator, &env, .{}),
     );
 }
 
@@ -166,7 +169,7 @@ test "relative XDG_RUNTIME_DIR is rejected" {
 
     try std.testing.expectError(
         contract.ResolveError.PathNotAbsolute,
-        lib.resolve(std.testing.allocator, &env, .{}),
+        lib.resolve(allocator, &env, .{}),
     );
 }
 
@@ -179,7 +182,7 @@ test "relative DOT_STATE_DIR is rejected" {
 
     try std.testing.expectError(
         contract.ResolveError.PathNotAbsolute,
-        lib.resolve(std.testing.allocator, &env, .{}),
+        lib.resolve(allocator, &env, .{}),
     );
 }
 
@@ -193,7 +196,7 @@ test "relative DOT_RUNTIME_DIR is rejected" {
 
     try std.testing.expectError(
         contract.ResolveError.PathNotAbsolute,
-        lib.resolve(std.testing.allocator, &env, .{}),
+        lib.resolve(allocator, &env, .{}),
     );
 }
 
@@ -203,7 +206,7 @@ test "relative config explicit option is rejected" {
 
     try std.testing.expectError(
         contract.ResolveError.PathNotAbsolute,
-        lib.resolve(std.testing.allocator, &env, .{
+        lib.resolve(allocator, &env, .{
             .config_dir = "config",
         }),
     );
@@ -215,7 +218,7 @@ test "relative state explicit option is rejected" {
 
     try std.testing.expectError(
         contract.ResolveError.PathNotAbsolute,
-        lib.resolve(std.testing.allocator, &env, .{
+        lib.resolve(allocator, &env, .{
             .config_dir = "/config",
             .state_dir = "state",
         }),
@@ -228,7 +231,7 @@ test "relative runtime explicit option is rejected" {
 
     try std.testing.expectError(
         contract.ResolveError.PathNotAbsolute,
-        lib.resolve(std.testing.allocator, &env, .{
+        lib.resolve(allocator, &env, .{
             .config_dir = "/config",
             .state_dir = "/state",
             .runtime_dir = "run",
@@ -244,7 +247,7 @@ test "relative HOME is rejected" {
 
     try std.testing.expectError(
         contract.ResolveError.PathNotAbsolute,
-        lib.resolve(std.testing.allocator, &env, .{}),
+        lib.resolve(allocator, &env, .{}),
     );
 }
 
@@ -254,7 +257,7 @@ test "missing HOME is reported when no state & config root is available" {
 
     try std.testing.expectError(
         contract.ResolveError.HomeNotFound,
-        lib.resolve(std.testing.allocator, &env, .{}),
+        lib.resolve(allocator, &env, .{}),
     );
 }
 
@@ -276,38 +279,34 @@ const EnsureTest = struct {
 
     pub fn path(self: *const EnsureTest, p: []const u8) ![]u8 {
         var buffer: [std.fs.max_path_bytes]u8 = undefined;
-        const len = try self.tmp.dir.realPath(std.testing.io, &buffer);
-        return try std.fs.path.join(std.testing.allocator, &.{ buffer[0..len], p });
+        const len = try self.tmp.dir.realPath(io, &buffer);
+        return try std.fs.path.join(allocator, &.{ buffer[0..len], p });
     }
 };
 
 fn expectDirPermissions(dir: []const u8) !void {
-    const stat = try std.Io.Dir.statFile(.cwd(), std.testing.io, dir, .{ .follow_symlinks = false });
+    const stat = try std.Io.Dir.statFile(.cwd(), io, dir, .{ .follow_symlinks = false });
     try std.testing.expectEqual(std.Io.File.Kind.directory, stat.kind);
     try std.testing.expectEqual(lib.dirPermissions().toMode(), stat.permissions.toMode() & 0o777);
 }
 
 test "ensure creates directory with correct permissions" {
-    const io = std.testing.io;
-
     var case = EnsureTest.init();
     defer case.deinit();
 
     const state_dir = try case.path("state");
-    defer std.testing.allocator.free(state_dir);
+    defer allocator.free(state_dir);
 
     try lib.ensure(io, state_dir);
     try expectDirPermissions(state_dir);
 }
 
 test "ensure is idempotent" {
-    const io = std.testing.io;
-
     var case = EnsureTest.init();
     defer case.deinit();
 
     const state_dir = try case.path("state");
-    defer std.testing.allocator.free(state_dir);
+    defer allocator.free(state_dir);
 
     try lib.ensure(io, state_dir);
     try lib.ensure(io, state_dir);
@@ -315,13 +314,11 @@ test "ensure is idempotent" {
 }
 
 test "ensure rejects file at dir path" {
-    const io = std.testing.io;
-
     var case = EnsureTest.init();
     defer case.deinit();
 
     const filepath = try case.path("state");
-    defer std.testing.allocator.free(filepath);
+    defer allocator.free(filepath);
 
     try std.Io.Dir.writeFile(.cwd(), io, .{
         .sub_path = filepath,
@@ -335,16 +332,14 @@ test "ensure rejects file at dir path" {
 }
 
 test "ensure rejects a symlink" {
-    const io = std.testing.io;
-
     var case = EnsureTest.init();
     defer case.deinit();
 
     const dir = try case.path("state");
-    defer std.testing.allocator.free(dir);
+    defer allocator.free(dir);
 
     const sym = try case.path("sym");
-    defer std.testing.allocator.free(sym);
+    defer allocator.free(sym);
 
     try std.Io.Dir.createDirPath(.cwd(), io, dir);
     try std.Io.Dir.symLink(.cwd(), io, dir, sym, .{ .is_directory = true });
@@ -356,13 +351,11 @@ test "ensure rejects a symlink" {
 }
 
 test "ensure rejects existing dir with group or other bits" {
-    const io = std.testing.io;
-
     var case = EnsureTest.init();
     defer case.deinit();
 
     const path = try case.path("state");
-    defer std.testing.allocator.free(path);
+    defer allocator.free(path);
 
     try std.Io.Dir.createDirPath(.cwd(), io, path);
     var dir = try std.Io.Dir.openDirAbsolute(io, path, .{ .iterate = true });
