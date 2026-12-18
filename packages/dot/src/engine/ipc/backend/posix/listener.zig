@@ -5,7 +5,7 @@ const Connection = @import("connection.zig").Connection;
 // ====================================
 // CONTRACT-COMPLIANT INTERFACE
 // ====================================
-pub const Server = struct {
+pub const Listener = struct {
     pub const InitError = error{
         SocketPathNotAbsolute,
         SocketParentNotDir,
@@ -27,7 +27,7 @@ pub const Server = struct {
     address_buf: [std.Io.net.UnixAddress.max_len]u8,
     address_len: usize,
 
-    pub fn init(io: std.Io, path: contract.Address) InitError!Server {
+    pub fn init(io: std.Io, path: contract.Address) InitError!Listener {
         if (path.len > std.Io.net.UnixAddress.max_len) return std.Io.net.UnixAddress.InitError.NameTooLong;
 
         // rejects non-absolute address
@@ -129,7 +129,7 @@ pub const Server = struct {
 
         return .{
             .io = io,
-            // .net = server,
+            // .net = listener,
             .address_buf = address_buf,
             .address_len = path.len,
             .net = net,
@@ -138,29 +138,29 @@ pub const Server = struct {
 
     /// Blocks until a client connects.
     /// This is a cancellation point; canceling the calling task returns `error.Canceled`.
-    /// There is no server-level wake-up; callers must cancel the
+    /// There is no listener-level wake-up; callers must cancel the
     /// accepting task (e.g. via Io.Group.cancel / Future.cancel) before deinit.
-    pub fn accept(self: *Server) AcceptError!Connection {
+    pub fn accept(self: *Listener) AcceptError!Connection {
         const stream = try self.net.accept(self.io);
         return .{ .io = self.io, .stream = stream };
     }
 
     /// Closes the listener and attempts to remove its socket path.
     /// Call this **only after** every `accept` call has returned.
-    pub fn deinit(self: *Server) void {
+    pub fn deinit(self: *Listener) void {
         self.net.deinit(self.io);
         // best-effort unlink; callers should treat a leftover path as stale on the next init.
         std.Io.Dir.deleteFile(.cwd(), self.io, self.address()) catch {};
         self.* = undefined;
     }
 
-    pub fn address(self: *const Server) contract.Address {
+    pub fn address(self: *const Listener) contract.Address {
         return self.address_buf[0..self.address_len];
     }
 };
 
 test {
-    std.testing.refAllDecls(@import("server.test.zig"));
+    std.testing.refAllDecls(@import("listener.test.zig"));
 }
 
 // ===============================

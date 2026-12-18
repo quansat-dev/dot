@@ -1,6 +1,6 @@
 const std = @import("std");
 
-pub const lib = @import("server.zig");
+pub const lib = @import("listener.zig");
 pub const contract = @import("../contract.zig");
 
 const io = std.testing.io;
@@ -55,26 +55,26 @@ fn timeout(milliseconds: u32) std.Io.Timeout {
     };
 }
 
-fn acceptBlocking(server: *lib.Server) !void {
-    var conn = try server.accept();
+fn acceptBlocking(listener: *lib.Listener) !void {
+    var conn = try listener.accept();
     conn.close();
 }
 
 // ===============================
 // ACTUAL TEST CASES
 // ===============================
-test "can init, accept and deinit Server" {
+test "can init, accept and deinit Listener" {
     var fixture = try Fixture.init();
     defer fixture.deinit();
 
-    var server = try lib.Server.init(io, fixture.address);
-    defer server.deinit();
+    var listener = try lib.Listener.init(io, fixture.address);
+    defer listener.deinit();
 
     const ua = try std.Io.net.UnixAddress.init(fixture.address);
     var client = try ua.connect(io);
     defer client.close(io);
 
-    var conn = try server.accept();
+    var conn = try listener.accept();
     conn.close();
 
     // Review report #2 bullet 6 ("Minor points"): verify socket permissions.
@@ -89,13 +89,13 @@ test "can init, accept and deinit Server" {
 test "init rejects relative and oversized socket paths" {
     try std.testing.expectError(
         error.SocketPathNotAbsolute,
-        lib.Server.init(io, "engine.sock"),
+        lib.Listener.init(io, "engine.sock"),
     );
 
     const oversized = @as([std.Io.net.UnixAddress.max_len + 1]u8, @splat('a'));
     try std.testing.expectError(
         error.NameTooLong,
-        lib.Server.init(io, &oversized),
+        lib.Listener.init(io, &oversized),
     );
 }
 
@@ -120,7 +120,7 @@ test "init rejects insecure parent directory" {
 
     try std.testing.expectError(
         error.InsecureSocketParent,
-        lib.Server.init(io, fixture.address),
+        lib.Listener.init(io, fixture.address),
     );
 }
 
@@ -139,7 +139,7 @@ test "init rejects non-directory parent" {
 
     try std.testing.expectError(
         error.SocketParentNotDir,
-        lib.Server.init(io, address),
+        lib.Listener.init(io, address),
     );
 }
 
@@ -155,7 +155,7 @@ test "init rejects existing regular file and preserves it" {
 
     try std.testing.expectError(
         error.ExistingAddressNotSocket,
-        lib.Server.init(io, fixture.address),
+        lib.Listener.init(io, fixture.address),
     );
 
     var file = try std.Io.Dir.openFile(.cwd(), io, fixture.address, .{});
@@ -169,12 +169,12 @@ test "init returns AddressInUse for a live listener" {
     var fixture = try Fixture.init();
     defer fixture.deinit();
 
-    var server = try lib.Server.init(io, fixture.address);
-    defer server.deinit();
+    var listener = try lib.Listener.init(io, fixture.address);
+    defer listener.deinit();
 
     try std.testing.expectError(
         error.AddressInUse,
-        lib.Server.init(io, fixture.address),
+        lib.Listener.init(io, fixture.address),
     );
 }
 
@@ -187,13 +187,13 @@ test "init recovers a stale socket and continues serving" {
     var stale = try ua.listen(io, .{});
     stale.deinit(io);
 
-    var server = try lib.Server.init(io, fixture.address);
-    defer server.deinit();
+    var listener = try lib.Listener.init(io, fixture.address);
+    defer listener.deinit();
 
     var client = try ua.connect(io);
     defer client.close(io);
 
-    var conn = try server.accept();
+    var conn = try listener.accept();
     conn.close();
 }
 
@@ -201,10 +201,10 @@ test "canceling accept task returns Canceled" {
     var fixture = try Fixture.init();
     defer fixture.deinit();
 
-    var server = try lib.Server.init(io, fixture.address);
-    defer server.deinit();
+    var listener = try lib.Listener.init(io, fixture.address);
+    defer listener.deinit();
 
-    var future = try io.concurrent(acceptBlocking, .{&server});
+    var future = try io.concurrent(acceptBlocking, .{&listener});
     try timeout(10).sleep(io);
 
     // Review report #2 bullet 4 ("Stale accept documentation after removing

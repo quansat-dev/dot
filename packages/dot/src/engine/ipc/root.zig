@@ -17,7 +17,7 @@ const backend = switch (builtin.os.tag) {
 
 pub const Address = @import("./backend/contract.zig").Address;
 pub const Connection = backend.Connection;
-pub const Server = backend.Server;
+pub const Listener = backend.Listener;
 pub const protocol = @import("protocol/protocol.zig");
 pub const frame = @import("frame/frame.zig");
 

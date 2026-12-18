@@ -1,7 +1,7 @@
 const std = @import("std");
 
 pub const Connection = @import("connection.zig").Connection;
-pub const Server = @import("server.zig").Server;
+pub const Listener = @import("listener.zig").Listener;
 
 test {
     std.testing.refAllDecls(@This());

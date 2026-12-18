@@ -11,7 +11,7 @@ const allocator = std.testing.allocator;
 // ===============================
 const Fixture = struct {
     tmp: std.testing.TmpDir,
-    server: ipc.Server,
+    listener: ipc.Listener,
     address: []u8,
 
     fn init() !Fixture {
@@ -36,20 +36,20 @@ const Fixture = struct {
         );
         errdefer allocator.free(socket);
 
-        var server = try ipc.Server.init(io, socket);
-        errdefer server.deinit();
+        var listener = try ipc.Listener.init(io, socket);
+        errdefer listener.deinit();
 
-        return .{ .tmp = tmp, .server = server, .address = socket };
+        return .{ .tmp = tmp, .listener = listener, .address = socket };
     }
 
     fn deinit(self: *Fixture) void {
-        self.server.deinit();
+        self.listener.deinit();
         self.tmp.cleanup();
         allocator.free(self.address);
     }
 
     fn accept(self: *Fixture) !ipc.Connection {
-        return self.server.accept();
+        return self.listener.accept();
     }
 };
 
