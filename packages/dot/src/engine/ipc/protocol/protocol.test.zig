@@ -87,14 +87,11 @@ test "can encode and decode hello request and response" {
     );
     try expectEncoding(
         lib.Response,
-        "{\"ok\":{\"hello\":{\"protocol_version\":\"1.2.3\",\"server\":{\"version\":\"0.0.1\"}}}}",
+        "{\"ok\":{\"hello\":{\"protocol_version\":\"1.2.3\"}}}",
         .{
             .ok = .{
                 .hello = .{
                     .protocol_version = "1.2.3",
-                    .server = .{
-                        .version = "0.0.1",
-                    },
                 },
             },
         },

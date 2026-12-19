@@ -87,10 +87,6 @@ pub const Request = union(enum) {
 // ==================================
 // RESPONSES
 // ==================================
-pub const ServerInfo = struct {
-    version: []const u8,
-};
-
 pub const Response = union(enum) {
     ok: Ok,
     @"error": ErrorBody,
@@ -136,7 +132,6 @@ pub const HelloRequest = struct {
 pub const HelloResponse = struct {
     /// protocol version
     protocol_version: []const u8,
-    server: ServerInfo,
 };
 
 // ==================================
